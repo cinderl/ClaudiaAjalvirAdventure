@@ -106,6 +106,20 @@ test('a flip-flop damages Claudia and is recycled', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => game.scene.getScene('HomeScene').health), { timeout: 10000 }).toBeLessThan(5);
 });
 
+test('touching Mum damages Claudia', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('HomeScene');
+    const mum = scene.boss;
+    mum._attackTime = 1e9;
+    scene.player.invulnerableUntil = 0;
+    scene.player.setPosition(mum.x - 35, 480);
+    scene.player.body.reset(mum.x - 35, 480);
+    mum.setVelocity(0, 0);
+  });
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('HomeScene').health), { timeout: 5000 }).toBeLessThan(5);
+});
+
 test('twenty projectile hits defeat Mum and unlock completion', async ({ page }) => {
   await start(page);
   await page.evaluate(() => {

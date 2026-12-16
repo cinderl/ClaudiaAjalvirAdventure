@@ -31,8 +31,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setSize(P.standingWidth, P.standingHeight, false).setOffset(0, 0);
     this.body.reset(x, y);
     // Arcade synchronizes the anchor in POST_UPDATE; update artwork afterwards.
+    const visualOffsetY = Number.isFinite(scene.levelData.playerVisualOffsetY)
+      ? scene.levelData.playerVisualOffsetY
+      : 0;
     this.syncVisual = () => {
-      this.visual?.setPosition(this.x, this.y);
+      this.visual?.setPosition(this.x, this.y + visualOffsetY);
       if (this.weapon?.visible) {
         this.weapon.setPosition(this.x + this.facing * 33, this.y - (this.crouched ? P.crouchHeight : P.standingHeight) + (this.crouched ? 26 : 51));
       }

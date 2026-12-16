@@ -22,6 +22,7 @@ test('the square uses both supplied images over a solid paving floor', async ({ 
       groundAlpha: ground.alpha,
       groundEnabled: ground.body.enable,
       floor: Math.round(scene.player.body.bottom),
+      visualBottom: scene.player.visual.y,
     };
   });
   expect(state.church).toEqual({ width: 960, height: 540, depth: -120 });
@@ -29,6 +30,7 @@ test('the square uses both supplied images over a solid paving floor', async ({ 
   expect(state.groundAlpha).toBe(0);
   expect(state.groundEnabled).toBe(true);
   expect(state.floor).toBe(480);
+  expect(state.visualBottom).toBe(484);
   expect(errors).toEqual([]);
 });
 

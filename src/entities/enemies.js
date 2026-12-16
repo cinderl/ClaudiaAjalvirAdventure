@@ -858,9 +858,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       const distance = Math.abs(dx);
       if (distance > 2) this.setFacing(dx < 0 ? -1 : 1);
 
-      // Keep closing in on Claudia from either side. Mum stops nearby instead
-      // of overshooting her and accidentally running away in the other direction.
-      const direction = distance > 72 ? Math.sign(dx) : 0;
+      // Keep closing in on Claudia from either side. Stop inside contact range
+      // so their Arcade bodies overlap and a touch can deal damage, without
+      // overshooting her and accidentally running away in the other direction.
+      const direction = distance > 42 ? Math.sign(dx) : 0;
       const atPatrolEdge = (direction < 0 && this.x <= this.patrolLeft)
         || (direction > 0 && this.x >= this.patrolRight);
       this.setVelocityX(direction === 0 || atPatrolEdge ? 0 : direction * this.speed);
