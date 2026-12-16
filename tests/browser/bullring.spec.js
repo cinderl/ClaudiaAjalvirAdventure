@@ -85,18 +85,39 @@ test('dog attack stuns a bull for one second and reloads for three seconds', asy
     scene.enemies.getChildren().filter((enemy) => enemy !== bull).forEach((enemy) => enemy.setActive(false).setVisible(false));
     scene.player.respawn(300, 450);
     scene.player.facing = 1;
-    bull.body.reset(470, 450);
+    bull.body.reset(850, 450);
     bull.speed = 100;
     bull.chaseRange = 1000;
     bull.setFacing(-1);
+    const pooledStar = scene.playerProjectiles.get(100, 100, 'player-star');
+    pooledStar.setRotation(0.7).setActive(false).setVisible(false);
   });
   await page.keyboard.press('d');
+  await page.waitForFunction(() => game.scene.getScene('BullringScene').playerProjectiles.getChildren().some((shot) => shot.active && shot.isDogAttack));
+  const dogMotion = await page.evaluate(() => {
+    const dog = game.scene.getScene('BullringScene').playerProjectiles.getChildren().find((shot) => shot.active && shot.isDogAttack);
+    return { rotation: dog.rotation, velocityY: dog.body.velocity.y };
+  });
+  expect(dogMotion.rotation).toBe(0);
+  expect(dogMotion.velocityY).toBe(0);
   await expect(dogButton).toHaveClass(/is-reloading/);
   await expect(dogButton).toHaveAttribute('aria-disabled', 'true');
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    scene.playerProjectiles.getChildren().filter((shot) => shot.isDogAttack).forEach((shot) => {
+      shot.setActive(false).setVisible(false);
+      shot.body.enable = false;
+    });
+    scene.player.dogReadyAt = 0;
+    const bull = scene.enemies.getChildren()[0];
+    bull.body.reset(470, 450);
+    bull.setVelocityX(0);
+  });
+  await page.keyboard.press('d');
   await page.waitForFunction(() => {
     const scene = game.scene.getScene('BullringScene');
     const bull = scene.enemies.getChildren()[0];
-    return bull.stunnedUntil > scene.time.now;
+    return bull.dogStunnedAt > 0;
   });
   const stunned = await page.evaluate(() => {
     const scene = game.scene.getScene('BullringScene');

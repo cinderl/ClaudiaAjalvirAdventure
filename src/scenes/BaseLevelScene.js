@@ -482,7 +482,10 @@ export class BaseLevelScene extends Phaser.Scene {
     for (const group of [this.playerProjectiles, this.enemyProjectiles]) {
       group.children.iterate((shot) => {
         if (!shot?.active) return;
-        if (shot.isDogAttack) shot.setFrame(Math.floor((time - shot.spawnedAt) / 90) % 8);
+        if (shot.isDogAttack) {
+          shot.setFrame(Math.floor((time - shot.spawnedAt) / 90) % 8);
+          shot.setRotation(0);
+        }
         else shot.angle += delta * 0.35;
         const camera = this.cameras.main;
         // Flip-flops cross the full arena. Let the screen bounds recycle them;
