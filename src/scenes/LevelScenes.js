@@ -16,11 +16,18 @@ export class BullringScene extends BaseLevelScene {
 
   create() {
     super.create();
-    // A single fly-by every so often, rather than a permanent extra enemy.
+    // Three staggered fly-bys every so often, rather than permanent enemies.
     this.time.addEvent({ delay: 22000, startAt: 7000, loop: true, callback: this.spawnStorkFlyBy, callbackScope: this });
   }
 
   spawnStorkFlyBy() {
+    if (this.finished || !this.player?.active || this.player.dead) return;
+    this.spawnBullringStork();
+    this.time.delayedCall(1600, this.spawnBullringStork, [], this);
+    this.time.delayedCall(3200, this.spawnBullringStork, [], this);
+  }
+
+  spawnBullringStork() {
     if (this.finished || !this.player?.active || this.player.dead) return;
     const playerX = this.player.x;
     const direction = playerX + 300 < this.levelData.width - 80 ? -1 : 1;

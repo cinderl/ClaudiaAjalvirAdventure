@@ -7,12 +7,14 @@ async function start(page, query = '') {
   await page.waitForFunction(() => game.scene.isActive('BullringScene') && game.scene.getScene('BullringScene').player.body.blocked.down);
 }
 
-test('an occasional stork flies through and drops a damaging egg', async ({ page }) => {
+test('three occasional storks fly through and drop damaging eggs', async ({ page }) => {
   await start(page);
   const initial = await page.evaluate(() => {
     const scene = game.scene.getScene('BullringScene');
     const originalCount = scene.enemies.countActive(true);
     scene.spawnStorkFlyBy();
+    scene.storksSeen = new Set();
+    scene.events.on('update', () => scene.enemies.getChildren().filter((enemy) => enemy.enemyType === 'stork').forEach((enemy) => scene.storksSeen.add(enemy)));
     const stork = scene.enemies.getChildren().find((enemy) => enemy.enemyType === 'stork');
     return { originalCount, flyBy: stork.flyBy, immune: stork.immuneToShots, direction: stork.facing };
   });
@@ -30,7 +32,11 @@ test('an occasional stork flies through and drops a damaging egg', async ({ page
   expect(egg.texture).toBe('claudia-ajalvir-enemy-stork-drop');
   expect(egg.velocityY).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => game.scene.getScene('BullringScene').health)).toBe(4);
-  await page.waitForFunction(() => !game.scene.getScene('BullringScene').enemies.getChildren().some((enemy) => enemy.enemyType === 'stork' && enemy.active), null, { timeout: 12000 });
+  await page.evaluate(() => { game.scene.getScene('BullringScene').player.invulnerableUntil = Infinity; });
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('BullringScene').storksSeen.size), { timeout: 12000 }).toBe(3);
+  await page.evaluate(() => { window.firstStorks = [...game.scene.getScene('BullringScene').storksSeen]; });
+  await page.waitForFunction(() => window.firstStorks.every((stork) => stork._attackTime === Infinity), null, { timeout: 12000 });
+  await page.waitForFunction(() => window.firstStorks.every((stork) => !stork.active), null, { timeout: 12000 });
 });
 
 test('bullring is selectable and shots do not hurt bulls', async ({ page }) => {
