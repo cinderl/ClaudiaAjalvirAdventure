@@ -149,7 +149,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     else if (!this.grounded) pose = this.body.velocity.y < 35 ? 'jump' : 'fall';
     else if (Math.abs(this.body.velocity.x) > 30) {
       if (time >= this.nextRunFrameAt) {
-        this.runFrame = (this.runFrame + 1) % 4;
+        this.runFrame = (this.runFrame + 1) % 8;
         this.nextRunFrameAt = time + 90;
       }
       pose = `run${this.runFrame + 1}`;

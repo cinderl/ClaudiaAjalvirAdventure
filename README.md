@@ -25,6 +25,7 @@ The build writes the complete playable `index.html` and an identical `dist/index
 | Crouch | Down | ▼ |
 | Shoot | Z / X | ★ |
 | Pause | Escape | Pause button in HUD |
+| Fullscreen | F | Fullscreen button in menu and HUD |
 
 Hold jump briefly for a lower jump. Use the sound button to mute; browsers start audio only after a user gesture. Touch controls appear on touch devices; add `?touch=1` to force them for testing. Add `?debug=1` to display Arcade Physics bodies. Landscape orientation is recommended on phones.
 
@@ -40,6 +41,6 @@ docker compose up -d
 npm run test:e2e                 # tests the Nginx-served release on port 3344
 ```
 
-`npm run prepare:art` regenerates Claudia's embedded frames from `claudiapixelart.jpg`. The normal build runs it automatically. The intro also embeds `church.jpg` and `trees.jpg` at build time; none of these images are fetched at runtime. The playable world, effects and audio are generated in code.
+`npm run prepare:art` regenerates Claudia's embedded idle/action frames from `claudiapixelart.jpg` and the eight running frames from `ClaudiaRunning.jpg`. The normal build runs it automatically. The intro also embeds `church.jpg` and `trees.jpg` at build time; these images are not fetched at runtime. The playable world, effects and audio are generated in code.
 
 See [architecture](docs/architecture.md), [physics](docs/physics.md), [adding levels](docs/levels.md), [art and audio](docs/art-and-audio.md), and [testing](docs/testing.md).

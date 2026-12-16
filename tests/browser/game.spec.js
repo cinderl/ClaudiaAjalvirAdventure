@@ -278,6 +278,30 @@ test('Claudia artwork uses linear filtering while the intro remains static', asy
   ]);
 });
 
+test('running animation uses the eight frames from ClaudiaRunning.jpg', async ({ page }) => {
+  await openMenu(page);
+  await startCountryside(page);
+  const frameKeys = await page.evaluate(() => Object.keys(window.game.scene.getScene('BootScene').textures.list)
+    .filter((key) => /^claudia-run[1-8]$/.test(key)).sort());
+  expect(frameKeys).toEqual(Array.from({ length: 8 }, (_, index) => `claudia-run${index + 1}`));
+
+  await page.keyboard.down('ArrowRight');
+  try {
+    await expect.poll(() => page.evaluate(() => window.game.scene.getScene('CountrysideScene').player.visual.texture.key))
+      .toMatch(/^claudia-run[1-8]$/);
+  } finally {
+    await page.keyboard.up('ArrowRight');
+  }
+});
+
+test('F toggles fullscreen on and off', async ({ page }) => {
+  await openMenu(page);
+  await page.keyboard.press('f');
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
+  await page.keyboard.press('f');
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+});
+
 test('main menu shows a Play control and both registered level choices', async ({ page }) => {
   await openMenu(page);
 

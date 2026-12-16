@@ -59,6 +59,24 @@ export function addAudioButton(scene, x = GAME_WIDTH - 38, y = 34) {
   return control;
 }
 
+/** Toggle browser fullscreen for the whole game page, including touch controls. */
+export function toggleFullscreen() {
+  if (document.fullscreenElement) return document.exitFullscreen?.().catch(() => {});
+  return document.documentElement.requestFullscreen?.().catch(() => {});
+}
+
+export function addFullscreenButton(scene, x = GAME_WIDTH - 96, y = 34) {
+  const label = document.fullscreenElement ? '×' : '⛶';
+  const control = button(scene, x, y, label, () => toggleFullscreen(), {
+    width: 48, height: 44, fontSize: 24, color: 0x354766,
+  });
+  control.setDepth(150);
+  const updateLabel = () => control.label.setText(document.fullscreenElement ? '×' : '⛶');
+  document.addEventListener('fullscreenchange', updateLabel);
+  scene.events.once('shutdown', () => document.removeEventListener('fullscreenchange', updateLabel));
+  return control;
+}
+
 export function addTitle(scene, title, subtitle) {
   const heading = text(scene, GAME_WIDTH / 2, 67, title, 49, { color: '#ffd166', strokeThickness: 8 });
   const sub = text(scene, GAME_WIDTH / 2, 122, subtitle, 37, { color: '#fff5d6', strokeThickness: 7 });

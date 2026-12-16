@@ -1,7 +1,7 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../core/constants.js';
 import { LEVELS, getLevelIndex } from '../levels/registry.js';
 import { runState } from '../core/services.js';
-import { addAudioButton, addTitle, button, panel, text } from '../ui/widgets.js';
+import { addAudioButton, addFullscreenButton, addTitle, button, panel, text } from '../ui/widgets.js';
 
 /** Arcade title screen, level selector and controls guide. */
 export class MenuScene extends Phaser.Scene {
@@ -57,6 +57,7 @@ export class MenuScene extends Phaser.Scene {
     text(this, 26, 520, 'Original procedural world · Unlimited retries', 12, { originX: 0, strokeThickness: 2, color: '#fff5d6' });
     text(this, 934, 520, `BEST  ${String(Math.max(0, ...Object.values(save.bestScores))).padStart(6, '0')}`, 12, { originX: 1, strokeThickness: 2 });
     addAudioButton(this);
+    addFullscreenButton(this);
     this.audio.startMusic('countryside');
     const onStartKey = () => this.startLevel(save.lastLevel);
     this.input.keyboard.once('keydown-ENTER', onStartKey);

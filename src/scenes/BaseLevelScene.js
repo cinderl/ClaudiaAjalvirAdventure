@@ -6,7 +6,7 @@ import { createEnvironment } from '../graphics/environments.js';
 import { runState } from '../core/services.js';
 import { getLevel } from '../levels/registry.js';
 import { InputController } from '../input/InputController.js';
-import { text, panel, addAudioButton } from '../ui/widgets.js';
+import { text, panel, addAudioButton, addFullscreenButton } from '../ui/widgets.js';
 
 /** Shared engine for every level. Subclasses only supply a scene key and data. */
 export class BaseLevelScene extends Phaser.Scene {
@@ -130,11 +130,12 @@ export class BaseLevelScene extends Phaser.Scene {
     g.destroy();
   }
 
-  addBlock(definition, moving = false) {
+  addBlock(definition, moving = false, oneWay = false) {
     const texture = `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
     const block = this.add.tileSprite(definition.x, definition.y, definition.width, definition.height, texture)
       .setOrigin(0, 0).setDepth(DEPTH.platform);
     block.isSolid = true;
+    block.oneWay = oneWay;
     if (moving) {
       this.movers.add(block);
       block.body.setAllowGravity(false).setImmovable(true);
@@ -157,9 +158,9 @@ export class BaseLevelScene extends Phaser.Scene {
 
   buildGeometry() {
     this.levelData.ground.forEach((block) => this.addBlock(block));
-    this.levelData.platforms.forEach((block) => this.addBlock(block));
+    this.levelData.platforms.forEach((block) => this.addBlock(block, false, true));
     this.levelData.obstacles.forEach((block) => this.addBlock(block));
-    this.levelData.movingPlatforms.forEach((block) => this.addBlock(block, true));
+    this.levelData.movingPlatforms.forEach((block) => this.addBlock(block, true, true));
   }
 
   buildCollectibles() {
@@ -241,8 +242,15 @@ export class BaseLevelScene extends Phaser.Scene {
   }
 
   registerCollisions() {
-    this.physics.add.collider(this.player, this.solids);
-    this.physics.add.collider(this.player, this.movers);
+    const landOnTop = (player, platform) => {
+      if (!platform.oneWay) return true;
+      const relativeVelocityY = player.body.velocity.y - platform.body.velocity.y;
+      // Ignore contact while rising through the underside; keep the ordinary
+      // Arcade separation when falling onto the top surface.
+      return relativeVelocityY >= 0;
+    };
+    this.physics.add.collider(this.player, this.solids, undefined, landOnTop);
+    this.physics.add.collider(this.player, this.movers, undefined, landOnTop);
     this.physics.add.collider(this.enemies, this.solids);
     this.physics.add.collider(this.enemies, this.movers);
     this.physics.add.overlap(this.player, this.enemies, (_player, enemy) => {
@@ -307,6 +315,7 @@ export class BaseLevelScene extends Phaser.Scene {
     this.pauseButton.on('pointerup', () => this.pauseGame());
     this.hud.add(this.pauseButton);
     addAudioButton(this, 851, 41);
+    addFullscreenButton(this, 798, 41);
     this.checkpointText = text(this, GAME_WIDTH / 2, 99, '', 19, { color: '#70e1b2' }).setScrollFactor(0).setDepth(DEPTH.hud).setAlpha(0);
     this.updateHud();
   }

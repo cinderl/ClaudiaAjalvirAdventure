@@ -24,7 +24,10 @@ test('crouch resizing keeps Claudia anchored on a solid elevated platform', asyn
     const player = game.scene.getScene('CountrysideScene').player;
     player.respawn(600, 350);
   });
-  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
+  await page.waitForFunction(() => {
+    const player = game.scene.getScene('CountrysideScene').player;
+    return player.body.blocked.down || player.body.touching.down;
+  });
   await trackPlayer(page, 'CountrysideScene');
   for (let i = 0; i < 4; i++) {
     await page.keyboard.down('ArrowDown');
@@ -35,6 +38,50 @@ test('crouch resizing keeps Claudia anchored on a solid elevated platform', asyn
   const samples = await page.evaluate(() => game.scene.getScene('CountrysideScene').collisionSamples);
   expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(350.5);
   expect(Math.min(...samples.map((s) => s.health))).toBe(5);
+});
+
+test('jumping through a platform from below lands on top and stays there', async ({ page }) => {
+  test.setTimeout(30000);
+  await start(page);
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
+    // The first platform is directly overhead; its top is y=350.
+    scene.player.respawn(600, 450);
+  });
+  await page.waitForFunction(() => {
+    const player = game.scene.getScene('CountrysideScene').player;
+    return player.body.blocked.down && Math.abs(player.body.bottom - 450) < 1;
+  });
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    const platform = scene.solids.getChildren().find((block) => block.x === 510 && block.y === 350);
+    const player = scene.player;
+    scene.platformLandingTest = { minBottom: player.body.bottom, landed: false };
+    scene.events.on('postupdate', () => {
+      scene.platformLandingTest.minBottom = Math.min(scene.platformLandingTest.minBottom, player.body.bottom);
+      if (scene.platformLandingTest.minBottom < platform.body.bottom - 2 && player.body.velocity.y >= 0 && Math.abs(player.body.bottom - platform.body.top) < 1) {
+        scene.platformLandingTest.landed = true;
+      }
+    });
+    player.setVelocityY(-620);
+  });
+  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').platformLandingTest.landed, null, { timeout: 7000 });
+  const landing = await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    const platform = scene.solids.getChildren().find((block) => block.x === 510 && block.y === 350);
+    return { ...scene.platformLandingTest, bottom: scene.player.body.bottom, platformTop: platform.body.top };
+  });
+  expect(landing.minBottom).toBeLessThan(landing.platformTop);
+  expect(Math.abs(landing.bottom - landing.platformTop)).toBeLessThan(1);
+  await page.waitForTimeout(700);
+  const settled = await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    const platform = scene.solids.getChildren().find((block) => block.x === 510 && block.y === 350);
+    return { bottom: scene.player.body.bottom, platformTop: platform.body.top, blocked: scene.player.body.blocked.down || scene.player.body.touching.down };
+  });
+  expect(settled.blocked).toBe(true);
+  expect(Math.abs(settled.bottom - settled.platformTop)).toBeLessThan(1);
 });
 
 test('walking while crouched under a tunnel keeps the body below the ceiling and above ground', async ({ page }) => {

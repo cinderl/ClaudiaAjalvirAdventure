@@ -7,6 +7,7 @@ import { BootScene } from './scenes/BootScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { CountrysideScene, FactoryScene } from './scenes/LevelScenes.js';
 import { GameOverScene, LevelCompleteScene, PauseScene } from './scenes/OverlayScenes.js';
+import { toggleFullscreen } from './ui/widgets.js';
 
 const audio = new AudioManager(saveStore);
 const save = saveStore.load();
@@ -50,6 +51,12 @@ const config = {
 };
 
 const game = new Phaser.Game(config);
+window.addEventListener('keydown', (event) => {
+  if (event.code === 'KeyF' && !event.repeat) {
+    event.preventDefault();
+    toggleFullscreen();
+  }
+});
 // Public for diagnostics and browser tests; game rules never depend on this.
 window.game = game;
 installTouchControls(game);
