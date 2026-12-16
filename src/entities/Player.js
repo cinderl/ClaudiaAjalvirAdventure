@@ -198,14 +198,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   launchDog(time) {
     const direction = this.facing;
     const x = this.x + direction * 54;
-    const y = this.body.center.y;
+    const dogScale = 0.72;
+    const y = this.visual.y - 86 * dogScale / 2;
     const dog = this.scene.playerProjectiles.get(x, y, 'dog-running-sheet', 0);
     if (!dog) return;
     this.dogReadyAt = time + 3000;
     this.dogLaunchedAt = time;
     dog.setTexture('dog-running-sheet', 0);
     dog.setActive(true).setVisible(true).setDepth(DEPTH.projectile).setOrigin(0.5, 0.5)
-      .setScale(0.72).setPosition(x, y).setFlipX(direction < 0).setRotation(0);
+      .setScale(dogScale).setPosition(x, y).setFlipX(direction < 0).setRotation(0);
     dog.isDogAttack = true;
     dog.body.enable = true;
     dog.body.reset(x, y);

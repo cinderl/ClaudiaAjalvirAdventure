@@ -36,7 +36,7 @@ export const PLAYER_PHYSICS = Object.freeze({
   crouchHeight: 62,
   bodyOffsetX: 17,
   invulnerabilityMs: 1300,
-  shootCooldownMs: 320,
+  shootCooldownMs: 600,
   shootAnimationMs: 150,
   maxFallSpeed: 780,
   respawnInvulnerabilityMs: 1800,
