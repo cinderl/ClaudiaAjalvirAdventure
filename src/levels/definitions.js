@@ -126,7 +126,7 @@ export const BULLRING = {
 // A compact survival arena: the exit appears only after a full active minute.
 export const SQUARE = {
   id: 'square', theme: 'square', width: 960, killY: 620,
-  playerVisualOffsetY: 8,
+  playerVisualOffsetY: 64,
   spawn: { x: 120, y: 478 }, goal: { x: 840, y: 383 },
   survivalDurationMs: 60000,
   ground: [{ x: 0, y: 480, width: 960, height: 60, kind: 'paving' }],

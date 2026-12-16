@@ -30,7 +30,7 @@ test('the square uses both supplied images over a solid paving floor', async ({ 
   expect(state.groundAlpha).toBe(0);
   expect(state.groundEnabled).toBe(true);
   expect(state.floor).toBe(480);
-  expect(state.visualBottom).toBe(488);
+  expect(state.visualBottom).toBe(544);
   expect(errors).toEqual([]);
 });
 
