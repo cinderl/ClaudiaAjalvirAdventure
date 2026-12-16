@@ -24,4 +24,4 @@ The square is a single-screen survival arena using the embedded church and trees
 
 ## Showdown at home
 
-Mum throws aimed flip-flops and jumps over incoming shots, with a short cooldown between dodges. Hit her 20 times, then reach the exit. The living-room scenery and Mum's portrait are temporary artwork until the supplied image files are available in the repository.
+Mum throws aimed flip-flops and jumps over incoming shots, with a short cooldown between dodges. Hit her 20 times, then reach the exit. The living room uses `Home.jpg`; Mum's animated running frames are extracted from `Mum.jpg` by `scripts/prepare_mum.py` during the build.

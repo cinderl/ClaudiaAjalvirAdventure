@@ -2,7 +2,7 @@
 
 ## Build and run
 - Node.js 20+, Python 3 with Pillow, and Docker Compose are needed for the normal build and server. Install JS dependencies with `npm ci`.
-- `npm run build` regenerates `src/generated/claudia-art.js` from `claudiapixelart.jpg`, then overwrites both root `index.html` and `dist/index.html`. Edit `src/` or `scripts/build.mjs`, not those generated files. For a build using existing generated art, run `node scripts/build.mjs --skip-art`.
+- `npm run build` regenerates character artwork from the source images, then overwrites both root `index.html` and `dist/index.html`. Edit `src/` or the build scripts, not those generated files. For a build using existing generated art, run `node scripts/build.mjs --skip-art`.
 - `npm run compose:up` builds and serves `dist/` read-only at http://localhost:3344. Rebuild after source changes; `npm run dev` also builds only once, not on change. `npm run preview` starts Compose without building the game.
 - The HTML embeds game code, CSS and art, but loads Phaser 3.90.0 from a CDN; normal play and browser tests require network access.
 

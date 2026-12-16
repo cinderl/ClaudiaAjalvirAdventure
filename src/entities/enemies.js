@@ -57,7 +57,7 @@ const ENEMY_CONFIG = Object.freeze({
   }),
   mum: Object.freeze({
     health: 20, speed: 75, score: 5000, width: 100, height: 138,
-    bodyWidth: 56, bodyHeight: 120, frames: 2, animationMs: 180,
+    bodyWidth: 56, bodyHeight: 120, frames: 4, animationMs: 140,
     projectileSpeed: 260, cooldown: 1750, initialCooldown: 1500, muzzleY: -74,
     jumpSpeed: 480,
   }),
@@ -426,24 +426,6 @@ function drawProjectile(graphics) {
   rect(graphics, WHITE, 7, 5, 2, 3);
 }
 
-function drawMum(g, frame) {
-  // Placeholder portrait until the supplied sprite sheet is available as a file.
-  poly(g, 0x40251d, [[21, 30], [28, 8], [48, 2], [69, 8], [80, 28], [83, 78], [69, 88], [23, 82], [15, 60]]);
-  poly(g, 0x784226, [[25, 30], [32, 12], [49, 6], [67, 12], [76, 30], [75, 63], [67, 76], [22, 74]]);
-  poly(g, 0xf1bb91, [[31, 25], [65, 24], [70, 40], [64, 54], [54, 60], [40, 58], [30, 47]]);
-  poly(g, 0x5c321f, [[25, 30], [30, 13], [47, 6], [64, 13], [70, 25], [52, 20], [37, 27], [30, 44]]);
-  rect(g, INK, 39, 34, 4, 5); rect(g, INK, 59, 34, 4, 5);
-  rect(g, 0xc47362, 46, 47, 10, 2);
-  poly(g, 0xeee2c6, [[29, 62], [42, 56], [52, 62], [61, 56], [72, 63], [77, 92], [25, 92]]);
-  poly(g, 0xf1bb91, [[25, 67], [31, 69], [24, 96], [18, 95]]);
-  poly(g, 0xf1bb91, [[70, 67], [76, 67], [83, 94], [77, 97]]);
-  rect(g, 0x263c4a, 28, 90, 42, 34);
-  rect(g, 0x324e5e, 31, 92, 15, 34 + frame * 3);
-  rect(g, 0x324e5e, 53, 92, 15, 37 - frame * 3);
-  rect(g, 0x754223, 27 - frame * 2, 126, 21, 8);
-  rect(g, 0x754223, 53 + frame * 2, 126, 21, 8);
-}
-
 function drawFlipFlop(g) {
   g.fillStyle(INK).fillRoundedRect(1, 1, 28, 15, 7);
   g.fillStyle(0xef7671).fillRoundedRect(3, 3, 24, 11, 5);
@@ -474,9 +456,9 @@ function ensureEnemyTextures(scene) {
   const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
   try {
     for (const job of jobs) {
-      if (job.type === 'bull') {
+      if (job.type === 'bull' || job.type === 'mum') {
         const canvas = scene.textures.createCanvas(job.key, job.config.width, job.config.height);
-        const source = scene.textures.get('bull-running-sheet').getSourceImage();
+        const source = scene.textures.get(job.type === 'bull' ? 'bull-running-sheet' : 'mum-running-sheet').getSourceImage();
         canvas.getContext().drawImage(source, job.frame * job.config.width, 0, job.config.width, job.config.height, 0, 0, job.config.width, job.config.height);
         canvas.refresh();
         continue;
@@ -488,7 +470,6 @@ function ensureEnemyTextures(scene) {
       else if (job.type === 'turret') drawTurret(graphics);
       else if (job.type === 'brute') drawBrute(graphics, job.frame);
       else if (job.type === 'boss') drawBoss(graphics, job.frame);
-      else if (job.type === 'mum') drawMum(graphics, job.frame);
       else if (job.type === 'flipFlop') drawFlipFlop(graphics);
       else if (job.type === 'storkProjectile') drawStorkDrop(graphics);
       else drawProjectile(graphics);
@@ -856,10 +837,33 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   _updateMum(dt) {
-    const target = this._getPlayerTarget();
+    const player = this.scene?.player;
+    const canFollow = player && player.active !== false && !player.dead
+      && Number.isFinite(player.x) && Number.isFinite(player.y);
+    const target = canFollow ? {
+      x: player.x,
+      y: player.body?.center?.y ?? player.y,
+    } : null;
+    if (target) target.distance = Math.hypot(target.x - this.x, target.y - this.y);
     this._attackTime -= dt;
     this._dodgeTime = Math.max(0, this._dodgeTime - dt);
-    const grounded = this._updateWalking(dt);
+
+    if (target) {
+      const dx = target.x - this.x;
+      const distance = Math.abs(dx);
+      if (distance > 2) this.setFacing(dx < 0 ? -1 : 1);
+
+      // Keep closing in on Claudia from either side. Mum stops nearby instead
+      // of overshooting her and accidentally running away in the other direction.
+      const direction = distance > 72 ? Math.sign(dx) : 0;
+      const atPatrolEdge = (direction < 0 && this.x <= this.patrolLeft)
+        || (direction > 0 && this.x >= this.patrolRight);
+      this.setVelocityX(direction === 0 || atPatrolEdge ? 0 : direction * this.speed);
+    } else {
+      this.setVelocityX(0);
+    }
+    const grounded = isGrounded(this.body);
+    this._animateWalk(dt, grounded && Math.abs(this.body.velocity.x) > 1);
 
     // React to shots travelling towards Mum, but leave a cooldown so she can
     // be hit between jumps and cannot dodge indefinitely in mid-air.
@@ -873,7 +877,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.setVelocityY(-this.config.jumpSpeed);
       this._dodgeTime = 2000;
     }
-    if (this._attackTime <= 0 && target) {
+    if (this._attackTime <= 0 && target && target.distance <= this.shootRange) {
       this._attackTime = this._shootAtPlayer(target) ? this.config.cooldown : 200;
     }
   }

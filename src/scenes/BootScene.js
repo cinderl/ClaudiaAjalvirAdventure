@@ -5,6 +5,8 @@ import church from '../../church.jpg';
 import trees from '../../trees.jpg';
 import bullRunning from '../generated/bull-running.png';
 import bullringBackground from '../../bullring-background.jpg';
+import homeBackground from '../../Home.jpg';
+import mumRunning from '../generated/mum-running.png';
 
 /** Loads only embedded data URIs; Phaser itself is the sole network dependency. */
 export class BootScene extends Phaser.Scene {
@@ -16,6 +18,8 @@ export class BootScene extends Phaser.Scene {
     this.load.image('intro-trees', trees);
     this.load.image('bull-running-sheet', bullRunning);
     this.load.image('bullring-background', bullringBackground);
+    this.load.image('home-background', homeBackground);
+    this.load.image('mum-running-sheet', mumRunning);
   }
 
   create() {

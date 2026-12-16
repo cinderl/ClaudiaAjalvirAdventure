@@ -8,6 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 if (!process.argv.includes('--skip-art')) {
   execFileSync('python3', ['scripts/prepare_art.py'], { cwd: root, stdio: 'inherit' });
   execFileSync('python3', ['scripts/prepare_bull.py'], { cwd: root, stdio: 'inherit' });
+  execFileSync('python3', ['-B', 'scripts/prepare_mum.py'], { cwd: root, stdio: 'inherit' });
 }
 const result = await build({
   absWorkingDir: root,

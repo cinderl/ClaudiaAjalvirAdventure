@@ -7,6 +7,28 @@ async function start(page) {
   await page.waitForFunction(() => game.scene.isActive('HomeScene') && game.scene.getScene('HomeScene').boss?.body.blocked.down);
 }
 
+test('the home arena uses the supplied background and Mum sprite sheet', async ({ page }) => {
+  await start(page);
+  const art = await page.evaluate(() => {
+    const scene = game.scene.getScene('HomeScene');
+    const background = scene.children.list.find((item) => item.texture?.key === 'home-background');
+    const sheet = scene.textures.get('mum-running-sheet').getSourceImage();
+    const firstFrame = scene.textures.get('claudia-ajalvir-enemy-mum-0').getSourceImage();
+    const pixel = firstFrame.getContext('2d').getImageData(0, 0, 1, 1).data;
+    return {
+      background: background && [background.displayWidth, background.displayHeight],
+      sheetSize: [sheet.width, sheet.height],
+      frameCount: scene.boss._textureKeys.length,
+      frameSize: [firstFrame.width, firstFrame.height],
+      transparentCorner: pixel[3],
+    };
+  });
+  expect(art).toEqual({
+    background: [960, 540], sheetSize: [400, 138], frameCount: 4,
+    frameSize: [100, 138], transparentCorner: 0,
+  });
+});
+
 test('Mum dodges shots and throws damaging flip-flops', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -33,6 +55,32 @@ test('Mum dodges shots and throws damaging flip-flops', async ({ page }) => {
   expect(shot.projectile).toBe('claudia-ajalvir-enemy-flip-flop');
   expect(shot.vx).toBeLessThan(0);
   expect(errors).toEqual([]);
+});
+
+test('Mum follows Claudia from either side without running away', async ({ page }) => {
+  await start(page);
+  const directions = await page.evaluate(() => {
+    const scene = game.scene.getScene('HomeScene');
+    scene.boss._attackTime = 1e9;
+    scene.player.invulnerableUntil = Infinity;
+    scene.player.setPosition(220, 480);
+    scene.player.body.reset(220, 480);
+    scene.boss.body.reset(700, 480);
+    scene.boss._updateMum(16);
+    const left = [scene.boss.body.velocity.x, scene.boss.facing];
+    scene.player.setPosition(800, 480);
+    scene.player.body.reset(800, 480);
+    scene.boss.body.reset(500, 480);
+    scene.boss._updateMum(16);
+    const right = [scene.boss.body.velocity.x, scene.boss.facing];
+    scene.player.setPosition(520, 480);
+    scene.player.body.reset(520, 480);
+    scene.boss.body.reset(500, 480);
+    scene.boss._updateMum(16);
+    const close = [scene.boss.body.velocity.x, scene.boss.facing];
+    return { left, right, close };
+  });
+  expect(directions).toEqual({ left: [-75, -1], right: [75, 1], close: [0, 1] });
 });
 
 test('a flip-flop damages Claudia and is recycled', async ({ page }) => {
