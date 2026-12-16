@@ -11,10 +11,9 @@ export class MenuScene extends Phaser.Scene {
     this.starting = false;
     this.audio = this.registry.get('audio');
     const save = this.registry.get('store').snapshot();
-    // Both supplied illustrations are embedded at build time and alternate behind the menu.
+    // Layer the transparent trees and square over the church.
     this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'intro-church').setDisplaySize(GAME_WIDTH, GAME_HEIGHT).setDepth(-100);
-    const trees = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'intro-trees').setDisplaySize(GAME_WIDTH, GAME_HEIGHT).setDepth(-99).setAlpha(0);
-    this.tweens.add({ targets: trees, alpha: 1, duration: 1800, hold: 5500, yoyo: true, repeat: -1, repeatDelay: 5500, delay: 5500 });
+    this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'intro-trees-overlay').setDisplaySize(GAME_WIDTH, GAME_HEIGHT).setDepth(-99);
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x17223b, 0.28).setDepth(-98);
     addTitle(this, "CLAUDIA'S", 'AJALVIR ADVENTURE');
     text(this, GAME_WIDTH / 2, 166, 'A little spark. A big adventure.', 19, { color: '#fff5d6' });

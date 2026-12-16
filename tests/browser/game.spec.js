@@ -228,22 +228,54 @@ test('smoke: canvas boots into the menu without page errors', async ({ page }) =
   expect(pageErrors).toEqual([]);
 });
 
-test('intro displays both embedded illustrations behind the menu', async ({ page }) => {
+test('intro layers the trees over the embedded church without alternating', async ({ page }) => {
   await openMenu(page);
   const intro = await page.evaluate(() => {
     const scene = window.game.scene.getScene('MenuScene');
-    return ['intro-church', 'intro-trees'].map((key) => {
+    const images = ['intro-church', 'intro-trees-overlay'].map((key) => {
       const image = scene.children.list.find((child) => child.texture?.key === key);
       return {
         loaded: scene.textures.exists(key),
-        embedded: scene.textures.get(key).getSourceImage().src.startsWith('data:image/'),
         depth: image?.depth,
+        alpha: image?.alpha,
         animated: image ? scene.tweens.getTweensOf(image).length > 0 : false,
       };
     });
+    const overlay = scene.textures.get('intro-trees-overlay').getSourceImage();
+    const context = overlay.getContext('2d');
+    return {
+      images,
+      embedded: ['intro-church', 'intro-trees'].every((key) => scene.textures.get(key).getSourceImage().src.startsWith('data:image/')),
+      skyAlpha: context.getImageData(Math.floor(overlay.width / 2), 50, 1, 1).data[3],
+      foliageAlpha: context.getImageData(50, 50, 1, 1).data[3],
+    };
   });
-  expect(intro[0]).toMatchObject({ loaded: true, embedded: true, depth: -100 });
-  expect(intro[1]).toMatchObject({ loaded: true, embedded: true, depth: -99, animated: true });
+  expect(intro.embedded).toBe(true);
+  expect(intro.images[0]).toMatchObject({ loaded: true, depth: -100, alpha: 1, animated: false });
+  expect(intro.images[1]).toMatchObject({ loaded: true, depth: -99, alpha: 1, animated: false });
+  expect(intro.skyAlpha).toBeLessThan(30);
+  expect(intro.foliageAlpha).toBe(255);
+});
+
+test('Claudia artwork uses linear filtering while the intro remains static', async ({ page }) => {
+  await openMenu(page);
+  const result = await page.evaluate(() => {
+    const manager = window.game.scene;
+    const texture = manager.getScene('BootScene').textures.get('claudia-idle');
+    const filter = texture.source[0].scaleMode;
+    const modes = window.Phaser.Textures.FilterMode;
+    const menu = manager.getScene('MenuScene');
+    const backgrounds = ['intro-church', 'intro-trees-overlay'].map((key) => {
+      const image = menu.children.list.find((child) => child.texture?.key === key);
+      return { key, linear: menu.textures.get(key).source[0].scaleMode === modes.LINEAR, animated: menu.tweens.getTweensOf(image).length > 0 };
+    });
+    return { claudiaLinear: filter === modes.LINEAR, backgrounds };
+  });
+  expect(result.claudiaLinear).toBe(true);
+  expect(result.backgrounds).toEqual([
+    { key: 'intro-church', linear: false, animated: false },
+    { key: 'intro-trees-overlay', linear: false, animated: false },
+  ]);
 });
 
 test('main menu shows a Play control and both registered level choices', async ({ page }) => {

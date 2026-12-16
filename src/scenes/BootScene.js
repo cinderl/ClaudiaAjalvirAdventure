@@ -16,6 +16,33 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     createCoreTextures(this);
+    // Smooth Claudia's enlarged artwork without changing the game's pixel-art
+    // filter settings or the look of the background and generated textures.
+    const linear = Phaser.Textures.FilterMode.LINEAR;
+    for (const key of Object.keys(CLAUDIA_ART)) {
+      this.textures.get(`claudia-${key}`).setFilter(linear);
+    }
+    // The supplied trees image has a white sky; make it transparent so the
+    // church remains visible behind the foliage and square.
+    if (!this.textures.exists('intro-trees-overlay')) {
+      const source = this.textures.get('intro-trees').getSourceImage();
+      const overlay = this.textures.createCanvas('intro-trees-overlay', source.width, source.height);
+      const context = overlay.getContext();
+      context.drawImage(source, 0, 0);
+      const image = context.getImageData(0, 0, source.width, source.height);
+      for (let i = 0; i < image.data.length; i += 4) {
+        const r = image.data[i];
+        const g = image.data[i + 1];
+        const b = image.data[i + 2];
+        const lightest = Math.max(r, g, b);
+        const darkest = Math.min(r, g, b);
+        if (lightest - darkest < 20 && darkest > 225) {
+          image.data[i + 3] = Math.min(255, Math.round((255 - darkest) * 255 / 30));
+        }
+      }
+      context.putImageData(image, 0, 0);
+      overlay.refresh();
+    }
     // Fixed-size, transparent physics anchor. Animation artwork is separate.
     if (!this.textures.exists('claudia-body')) {
       this.textures.createCanvas('claudia-body', PLAYER_PHYSICS.standingWidth, PLAYER_PHYSICS.standingHeight);
