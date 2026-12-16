@@ -33,9 +33,9 @@ const ENEMY_CONFIG = Object.freeze({
     immuneToShots: true,
   }),
   stork: Object.freeze({
-    health: 1, speed: 105, score: 0, width: 128, height: 86,
-    bodyWidth: 72, bodyHeight: 40, frames: 2, animationMs: 145,
-    projectileSpeed: 245, cooldown: 2700, initialCooldown: 1500, muzzleY: -8,
+    health: 1, speed: 105, score: 0, width: 160, height: 110,
+    bodyWidth: 94, bodyHeight: 46, frames: 8, animationMs: 100,
+    projectileSpeed: 165, cooldown: 2700, initialCooldown: 1500, muzzleY: -8,
     immuneToShots: true, flying: true,
   }),
   turret: Object.freeze({
@@ -456,9 +456,10 @@ function ensureEnemyTextures(scene) {
   const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
   try {
     for (const job of jobs) {
-      if (job.type === 'bull' || job.type === 'mum') {
+      if (job.type === 'bull' || job.type === 'mum' || job.type === 'stork') {
         const canvas = scene.textures.createCanvas(job.key, job.config.width, job.config.height);
-        const source = scene.textures.get(job.type === 'bull' ? 'bull-running-sheet' : 'mum-running-sheet').getSourceImage();
+        const sourceKey = job.type === 'bull' ? 'bull-running-sheet' : job.type === 'mum' ? 'mum-running-sheet' : 'stork-flying-sheet';
+        const source = scene.textures.get(sourceKey).getSourceImage();
         canvas.getContext().drawImage(source, job.frame * job.config.width, 0, job.config.width, job.config.height, 0, 0, job.config.width, job.config.height);
         canvas.refresh();
         continue;
@@ -647,24 +648,28 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const canFollow = target && target.active !== false && !target.dead
       && Number.isFinite(target.x) && Number.isFinite(target.y);
 
+    const bounds = this.scene?.physics?.world?.bounds;
+    const leftBound = Math.max(bounds?.left ?? 0, this.patrolLeft);
+    const rightBound = Math.min(bounds?.right ?? this.scene.levelData.width, this.patrolRight);
+    if (this.facing < 0 && this.x <= leftBound) this.setFacing(1);
+    else if (this.facing > 0 && this.x >= rightBound) this.setFacing(-1);
+
+    // Storks keep crossing the square in their own lanes and directions; they
+    // follow Claudia vertically and lead her position when dropping eggs.
+    this.setVelocityX(this.facing * this.speed);
     if (canFollow) {
-      const bounds = this.scene.physics.world.bounds;
-      const desiredX = Phaser.Math.Clamp(target.x, bounds.left + 65, bounds.right - 65);
       const targetCenterY = target.body?.center?.y ?? target.y - 50;
       const desiredY = Phaser.Math.Clamp(targetCenterY - 190, 130, 285);
-      const dx = desiredX - this.x;
       const dy = desiredY - this.y;
-      this.setVelocityX(Phaser.Math.Clamp(dx * 2.2, -this.speed, this.speed));
       this.setVelocityY(Phaser.Math.Clamp(dy * 2, -82, 82));
-      if (Math.abs(dx) > 7) this.setFacing(dx < 0 ? -1 : 1);
 
       this._attackTime -= dt;
       if (this._attackTime <= 0) {
         this._attackTime = this._dropAtPlayer(target) ? this.config.cooldown : 200;
       }
     } else {
-      this.setVelocity(0, 0);
-      this._attackTime = 200;
+      this.setVelocityY(Math.sin(this.scene.time.now / 650 + this.spawnX) * 35);
+      this._attackTime = Math.min(this._attackTime, 200);
     }
 
     this._animationTime += dt;
@@ -923,7 +928,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     // Lead Claudia slightly, but cap the sideways speed so a moving player can
     // always read the falling egg and dodge it.
     const targetFeetY = player.body?.bottom ?? player.y;
-    const flightSeconds = Phaser.Math.Clamp((targetFeetY - startY) / this.config.projectileSpeed, 0.35, 1.4);
+    const flightSeconds = Phaser.Math.Clamp((targetFeetY - startY) / this.config.projectileSpeed, 0.45, 1.8);
     const predictedX = player.x + (player.body?.velocity?.x || 0) * 0.28;
     const velocityX = Phaser.Math.Clamp((predictedX - startX) / flightSeconds, -190, 190);
     projectile.setVelocity(velocityX, this.config.projectileSpeed);
@@ -1033,7 +1038,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const width = this.isBoss ? 88 : 64;
     const height = 6;
     const x = Math.round(this.x - width / 2);
-    const y = Math.round(this.y - this.displayHeight / 2 - 14);
+    const barOffset = this.enemyType === 'mum' ? this.displayHeight : this.displayHeight / 2;
+    const y = Math.round(this.y - barOffset - 14);
     const ratio = this.maxHealth > 0 ? Phaser.Math.Clamp(this.health / this.maxHealth, 0, 1) : 0;
 
     bar.clear();

@@ -29,6 +29,18 @@ test('the home arena uses the supplied background and Mum sprite sheet', async (
   });
 });
 
+test("Mum's health bar sits above her head, not over her face", async ({ page }) => {
+  await start(page);
+  const placement = await page.evaluate(() => {
+    const mum = game.scene.getScene('HomeScene').boss;
+    return {
+      barBottom: mum.y - mum.displayHeight - 14 + 8,
+      headTop: mum.y - mum.displayHeight * 0.88,
+    };
+  });
+  expect(placement.barBottom).toBeLessThan(placement.headTop);
+});
+
 test('Mum dodges shots and throws damaging flip-flops', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

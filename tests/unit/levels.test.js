@@ -52,8 +52,10 @@ test('square is a one-minute, single-screen stork survival arena', () => {
   assert.equal(SQUARE.platforms.length, 0);
   assert.equal(SQUARE.obstacles.length, 0);
   assert.equal(SQUARE.movingPlatforms.length, 0);
-  assert.ok(SQUARE.enemies.length >= 3);
+  assert.equal(SQUARE.enemies.length, 2);
   assert.ok(SQUARE.enemies.every(([type]) => type === 'stork'));
+  assert.notEqual(SQUARE.enemies[0][3].facing, SQUARE.enemies[1][3].facing);
+  assert.notEqual(SQUARE.enemies[0][3].speed, SQUARE.enemies[1][3].speed);
   assert.ok(SQUARE.goal.x > SQUARE.spawn.x && SQUARE.goal.x < SQUARE.width);
   assert.equal(SQUARE.goal.y + 97, SQUARE.ground[0].y);
 });

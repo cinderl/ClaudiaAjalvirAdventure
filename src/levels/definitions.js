@@ -134,9 +134,8 @@ export const SQUARE = {
   movingPlatforms: [],
   checkpoints: [{ x: 120, y: 478 }],
   enemies: [
-    ['stork', 310, 185, { initialShotDelay: 1200, speed: 100 }],
-    ['stork', 590, 145, { initialShotDelay: 2100, speed: 110 }],
-    ['stork', 825, 205, { initialShotDelay: 3000, speed: 105 }],
+    ['stork', 285, 185, { initialShotDelay: 1200, speed: 72, facing: -1, leftBound: 70, rightBound: 650 }],
+    ['stork', 700, 145, { initialShotDelay: 2100, speed: 94, facing: 1, leftBound: 310, rightBound: 890 }],
   ],
   collectibles: [
     [230, 425], [350, 425], [470, 425], [590, 425], [710, 425],

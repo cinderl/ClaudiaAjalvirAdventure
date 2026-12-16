@@ -67,26 +67,33 @@ test('the hidden exit cannot complete the level before the survival timer opens 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('claudia-ajalvir-save-v1')).completed)).toContain('square');
 });
 
-test('storks pursue Claudia in either direction and flap without gravity', async ({ page }) => {
+test('two storks fly in opposite directions at different speeds and flap without gravity', async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
     const scene = game.scene.getScene('SquareScene');
-    const stork = scene.enemies.getChildren()[0];
-    scene.enemies.getChildren().slice(1).forEach((enemy) => enemy.disableBody(true, true));
+    scene.enemies.getChildren().forEach((stork) => { stork._attackTime = 100000; });
     scene.player.invulnerableUntil = Infinity;
-    scene.player.respawn(700, 480);
-    stork.body.reset(200, 200);
-    stork._attackTime = 100000;
+    scene.player.respawn(480, 480);
   });
-  await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemies.getChildren()[0].body.velocity.x)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemies.getChildren()[0].body.velocity.x)).toBeLessThan(0);
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemies.getChildren()[1].body.velocity.x)).toBeGreaterThan(0);
   const firstFrame = await page.evaluate(() => game.scene.getScene('SquareScene').enemies.getChildren()[0].texture.key);
   await page.waitForFunction((key) => game.scene.getScene('SquareScene').enemies.getChildren()[0].texture.key !== key, firstFrame);
-  await page.evaluate(() => game.scene.getScene('SquareScene').player.respawn(100, 480));
-  await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemies.getChildren()[0].body.velocity.x)).toBeLessThan(0);
   expect(await page.evaluate(() => {
-    const stork = game.scene.getScene('SquareScene').enemies.getChildren()[0];
-    return stork.body.allowGravity === false && stork.immuneToShots && stork._textureKeys.length === 2;
-  })).toBe(true);
+    const scene = game.scene.getScene('SquareScene');
+    const storks = scene.enemies.getChildren();
+    return storks.map((stork) => ({
+      allowGravity: stork.body.allowGravity,
+      immuneToShots: stork.immuneToShots,
+      frames: stork._textureKeys.length,
+      speed: Math.abs(stork.body.velocity.x),
+      sheetLoaded: scene.textures.exists('stork-flying-sheet'),
+      frameTexturesLoaded: stork._textureKeys.every((key) => scene.textures.exists(key)),
+    }));
+  })).toEqual([
+    { allowGravity: false, immuneToShots: true, frames: 8, speed: 72, sheetLoaded: true, frameTexturesLoaded: true },
+    { allowGravity: false, immuneToShots: true, frames: 8, speed: 94, sheetLoaded: true, frameTexturesLoaded: true },
+  ]);
 });
 
 test('storks launch visible aimed eggs into the shared recyclable projectile pool', async ({ page }) => {
@@ -108,6 +115,7 @@ test('storks launch visible aimed eggs into the shared recyclable projectile poo
   expect(shot.texture).toBe('claudia-ajalvir-enemy-stork-drop');
   expect(shot.velocityX).toBeGreaterThan(0);
   expect(shot.velocityY).toBeGreaterThan(0);
+  expect(shot.velocityY).toBeLessThan(245);
   await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemyProjectiles.countActive(true))).toBe(0);
 });
 

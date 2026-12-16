@@ -20,7 +20,7 @@ The bullring has a flat sand floor and bulls that chase nearby players. Bulls ar
 
 ## The square
 
-The square is a single-screen survival arena using the embedded church and trees artwork. Flying storks follow Claudia and launch falling eggs; they are immune to shots, so keep moving to avoid them. Survive 60 seconds of active play for the exit to appear, then reach the door. Pausing freezes the countdown; restarting or retrying starts the full minute again.
+The square is a single-screen survival arena using the embedded church and trees artwork. Two animated storks cross their own lanes in opposite directions at different speeds, follow Claudia vertically and launch falling eggs; they are immune to shots, so keep moving to avoid them. Survive 60 seconds of active play for the exit to appear, then reach the door. Pausing freezes the countdown; restarting or retrying starts the full minute again. `scripts/prepare_stork.py` crops the eight-frame `stork.jpg` sheet into transparent frames during the normal build.
 
 ## Showdown at home
 

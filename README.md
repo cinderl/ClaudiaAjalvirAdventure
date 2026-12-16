@@ -43,6 +43,6 @@ docker compose up -d
 npm run test:e2e                 # tests the Nginx-served release on port 3344
 ```
 
-`npm run prepare:art` regenerates Claudia's embedded idle/action frames from `claudiapixelart.jpg` and the eight running frames from `ClaudiaRunning.jpg`. The normal build runs it automatically. The intro and square also embed `church.jpg` and `trees.jpg` at build time; these images are not fetched at runtime. Other scenery, effects and audio are generated in code.
+`npm run prepare:art` regenerates Claudia's embedded idle/action frames from `claudiapixelart.jpg` and the eight running frames from `ClaudiaRunning.jpg`. The normal build also extracts the bull, Mum and stork sprite sheets. The intro and square embed `church.jpg` and `trees.jpg` at build time; these images are not fetched at runtime. Other scenery, effects and audio are generated in code.
 
 See [architecture](docs/architecture.md), [physics](docs/physics.md), [adding levels](docs/levels.md), [art and audio](docs/art-and-audio.md), and [testing](docs/testing.md).
