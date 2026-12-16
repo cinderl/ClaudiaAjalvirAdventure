@@ -92,14 +92,18 @@ export class AudioManager {
   startMusic(theme) {
     this.stopMusic();
     this.theme = theme;
-    const melody = theme === 'factory' ? [196, 247, 294, 247, 220, 262, 330, 262] : [262, 330, 392, 330, 294, 349, 440, 392];
+    this.musicStep = 0;
+    const melody = theme === 'bullring'
+      ? [392, 392, 440, 494, 523, 494, 440, 392, 349, 349, 392, 440, 392, 349, 330, 294]
+      : theme === 'factory' ? [196, 247, 294, 247, 220, 262, 330, 262] : [262, 330, 392, 330, 294, 349, 440, 392];
     this.musicTimer = window.setInterval(() => {
       if (!this.context || this.context.state !== 'running' || this.muted) return;
       const note = melody[this.musicStep % melody.length];
-      this.tone(note, 0.16, { type: 'triangle', volume: 0.022 });
+      this.tone(note, 0.16, { type: theme === 'bullring' ? 'sawtooth' : 'triangle', volume: theme === 'bullring' ? 0.014 : 0.022 });
       if (this.musicStep % 2 === 0) this.tone(note / 2, 0.24, { type: 'square', volume: 0.012 });
+      if (theme === 'bullring' && this.musicStep % 4 === 0) this.noise(0.06, 0.012);
       this.musicStep += 1;
-    }, 240);
+    }, theme === 'bullring' ? 200 : 240);
   }
 
   stopMusic() {

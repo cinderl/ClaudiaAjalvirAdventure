@@ -893,11 +893,81 @@ function createFactoryTextures(scene) {
   });
 }
 
+function createBullringTextures(scene) {
+  paintTexture(scene, 'claudia.env.bullring.sky', GAME_WIDTH, GAME_HEIGHT, (g) => {
+    rect(g, 0x72c8ec, 0, 0, GAME_WIDTH, GAME_HEIGHT);
+    rect(g, 0xb9e5e6, 0, 145, GAME_WIDTH, 125);
+    pixelOval(g, 0xffe6a0, 790, 93, 43, 43, 5);
+    drawCloud(g, 180, 90, 0.6, true);
+    drawCloud(g, 575, 70, 0.45, true);
+  });
+
+  for (let frame = 0; frame < 2; frame += 1) {
+    paintTexture(scene, `claudia.env.bullring.stands-${frame}`, 960, 320, (g) => {
+      // Warm stone arches and rows of clapping spectators, behind the rail.
+      rect(g, 0xb16b4d, 0, 0, 960, 320);
+      rect(g, 0xf3d0a0, 0, 10, 960, 22);
+      for (let x = 0; x < 960; x += 120) {
+        rect(g, 0x9c573f, x + 8, 36, 100, 110);
+        pixelOval(g, 0x7e483c, x + 58, 68, 40, 34, 4);
+        rect(g, 0x7e483c, x + 18, 68, 80, 78);
+        rect(g, 0xe4b888, x + 3, 32, 12, 118);
+        // Spanish red-yellow-red flags.
+        rect(g, 0x814638, x + 26, 12, 60, 29);
+        rect(g, 0xb82332, x + 29, 14, 54, 25);
+        rect(g, 0xf3c447, x + 29, 21, 54, 11);
+      }
+      for (let row = 0; row < 3; row += 1) {
+        const y = 108 + row * 48;
+        rect(g, 0xb46f4d, 0, y + 32, 960, 17);
+        rect(g, 0xf1c695, 0, y + 32, 960, 5);
+        for (let col = 0; col < 30; col += 1) {
+          const x = col * 33 + (row % 2) * 15;
+          const shirt = [0x4086a2, 0xe9ad42, 0xb54640, 0xf2e5c7, 0x618963][(col + row * 2) % 5];
+          rect(g, 0x754638, x + 4, y + 3, 15, 16);
+          rect(g, 0xe6b58a, x + 5, y + 5, 13, 13);
+          rect(g, 0x493730, x + 4, y + 2, 15, 5);
+          rect(g, shirt, x + 2, y + 19, 19, 15);
+          const handsTogether = (col + row + frame) % 2 === 0;
+          rect(g, 0xe6b58a, x + (handsTogether ? 8 : -2), y + (handsTogether ? 21 : 16), 5, 5);
+          rect(g, 0xe6b58a, x + (handsTogether ? 13 : 22), y + (handsTogether ? 21 : 16), 5, 5);
+        }
+      }
+      // A small brass band in a balcony: trumpets, tuba and a drum.
+      rect(g, 0x743b32, 348, 218, 264, 62);
+      rect(g, 0xefc380, 352, 222, 256, 5);
+      for (let musician = 0; musician < 5; musician += 1) {
+        const x = 370 + musician * 48;
+        rect(g, 0x263b5c, x, 236, 20, 36);
+        rect(g, 0xe7b48b, x + 3, 226, 14, 13);
+        rect(g, 0x243451, x + 1, 221, 18, 7);
+        rect(g, 0xffd166, x + 3, 223, 14, 2);
+        if (musician === 2) {
+          pixelOval(g, 0xffd166, x + 19, 254, 13, 14, 2);
+          pixelOval(g, 0x9e6936, x + 19, 254, 7, 8, 2);
+        } else if (musician === 4) {
+          rect(g, 0xf8e8c7, x + 13, 250, 22, 19);
+          rect(g, 0xc9473c, x + 13, 256, 22, 5);
+        } else {
+          rect(g, 0xffd166, x + 13, 242 + frame, 24, 5);
+          rect(g, 0xffd166, x + 33, 238 + frame, 5, 13);
+        }
+      }
+      // Ring barrier keeps the audience clearly outside the playing area.
+      rect(g, 0x733b32, 0, 280, 960, 40);
+      rect(g, 0xc84a39, 0, 284, 960, 30);
+      rect(g, 0xf0c17c, 0, 280, 960, 7);
+      for (let x = 0; x < 960; x += 80) rect(g, 0x843d31, x, 288, 7, 28);
+    });
+  }
+}
+
 function ensureTextures(scene, theme) {
   let initialized = TEXTURE_SETS.get(scene.textures);
   if (initialized?.has(theme)) return;
   if (theme === 'countryside') createCountrysideTextures(scene);
-  else createFactoryTextures(scene);
+  else if (theme === 'factory') createFactoryTextures(scene);
+  else createBullringTextures(scene);
   if (!initialized) {
     initialized = new Set();
     TEXTURE_SETS.set(scene.textures, initialized);
@@ -1047,16 +1117,22 @@ function buildFactory(scene, state, worldWidth) {
   }
 }
 
+function buildBullring(scene, state) {
+  fixedImage(scene, state, 'claudia.env.bullring.sky', 0, 0, DEPTH.backdrop - 20);
+  const stands = tiledLayer(scene, state, 'claudia.env.bullring.stands-0', 130, 320, 0.85, DEPTH.scenery);
+  state.crowd = stands;
+}
+
 /**
  * Creates a non-colliding procedural parallax environment. Call update from the
  * scene's update loop; shutdown cleans up automatically, or call destroy early.
  * @param {Phaser.Scene} scene Scene that owns the display objects and textures.
- * @param {'countryside'|'factory'} theme Environment palette and scenery set.
+ * @param {'countryside'|'factory'|'bullring'} theme Environment palette and scenery set.
  * @param {number} worldWidth Level width used to distribute foreground details.
  * @returns {{update(time: number, delta: number): void, destroy(): void}}
  */
 export function createEnvironment(scene, theme, worldWidth) {
-  if (theme !== 'countryside' && theme !== 'factory') {
+  if (theme !== 'countryside' && theme !== 'factory' && theme !== 'bullring') {
     throw new Error(`Unknown environment theme: ${theme}`);
   }
 
@@ -1073,7 +1149,8 @@ export function createEnvironment(scene, theme, worldWidth) {
 
   ensureTextures(scene, theme);
   if (theme === 'countryside') buildCountryside(scene, state, width);
-  else buildFactory(scene, state, width);
+  else if (theme === 'factory') buildFactory(scene, state, width);
+  else buildBullring(scene, state);
 
   function destroy() {
     if (destroyed) return;
@@ -1108,6 +1185,10 @@ export function createEnvironment(scene, theme, worldWidth) {
       if (layer.tile.scene) {
         layer.tile.tilePositionX = Math.round(scrollX * layer.parallax + now * layer.drift);
       }
+    }
+
+    if (state.crowd?.scene) {
+      state.crowd.setTexture(`claudia.env.bullring.stands-${Math.floor(now / 360) % 2}`);
     }
 
     for (const turbine of state.turbines) {

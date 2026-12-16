@@ -100,9 +100,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.controls.shoot && time >= this.shootReadyAt && time >= this.hurtUntil) this.shoot(time);
     this.updateAnimation(time);
     this.updateWeapon(time);
-    // The airborne source poses face left; running and crouching face right.
+    // Idle is front-facing, so keep its original orientation. The airborne
+    // poses face left; running and crouching face right.
     const airbornePose = this.visual.texture.key === 'claudia-jump' || this.visual.texture.key === 'claudia-fall';
-    this.visual.setFlipX(airbornePose ? this.facing > 0 : this.facing < 0);
+    const idlePose = this.visual.texture.key === 'claudia-idle';
+    this.visual.setFlipX(!idlePose && (airbornePose ? this.facing > 0 : this.facing < 0));
     this.visual.setAlpha(time < this.invulnerableUntil && Math.floor(time / 80) % 2 ? 0.35 : 1);
     this.visual.clearTint();
     if (time < this.hurtUntil) this.visual.setTintFill(0xffa0a0);

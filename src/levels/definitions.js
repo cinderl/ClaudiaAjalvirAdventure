@@ -92,3 +92,27 @@ export const FACTORY = {
     [5820, 225], [6370, 285], [6460, 285], [6810, 395], [7280, 395],
   ],
 };
+
+// The bulls each have their own generous patrol area, away from checkpoints.
+export const BULLRING = {
+  id: 'bullring', theme: 'bullring', width: 5300, killY: 620,
+  spawn: { x: 130, y: 448 }, goal: { x: 5110, y: 353 },
+  ground: [{ x: 0, y: 450, width: 5300, height: 100, kind: 'sand' }],
+  platforms: [], obstacles: [], movingPlatforms: [],
+  checkpoints: [
+    { x: 130, y: 448 }, { x: 1500, y: 448 },
+    { x: 2900, y: 448 }, { x: 4300, y: 448 },
+  ],
+  enemies: [
+    ['bull', 850, 440, { patrol: 200 }],
+    ['bull', 2050, 440, { patrol: 200 }],
+    ['bull', 3450, 440, { patrol: 200 }],
+    ['bull', 4750, 440, { patrol: 170 }],
+  ],
+  collectibles: [
+    [320, 395], [430, 395], [660, 330], [850, 320], [1040, 330],
+    [1320, 395], [1600, 395], [1850, 330], [2050, 320], [2250, 330],
+    [2650, 395], [3010, 395], [3250, 330], [3450, 320], [3650, 330],
+    [4050, 395], [4410, 395], [4560, 330], [4750, 320], [4930, 330],
+  ],
+};

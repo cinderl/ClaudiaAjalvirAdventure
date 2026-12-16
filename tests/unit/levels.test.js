@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COUNTRYSIDE, FACTORY } from '../../src/levels/definitions.js';
+import { COUNTRYSIDE, FACTORY, BULLRING } from '../../src/levels/definitions.js';
 import { LEVELS } from '../../src/levels/registry.js';
+import { PLAYER_PHYSICS } from '../../src/core/constants.js';
 
 for (const level of [COUNTRYSIDE, FACTORY]) {
   test(`${level.id}: geometry, encounters and checkpoints are coherent`, () => {
@@ -40,4 +41,25 @@ for (const level of [COUNTRYSIDE, FACTORY]) {
 test('factory has a boss and conveyor belts', () => {
   assert.ok(FACTORY.enemies.some(([type]) => type === 'boss'));
   assert.ok(FACTORY.conveyors.length >= 2);
+});
+
+test('bullring is a flat, easy level with separated bulls and safe checkpoints', () => {
+  assert.ok(LEVELS.some((entry) => entry.id === BULLRING.id && entry.scene === 'BullringScene'));
+  assert.deepEqual(BULLRING.checkpoints[0], BULLRING.spawn);
+  assert.deepEqual(BULLRING.ground.map(({ x, width }) => [x, width]), [[0, BULLRING.width]]);
+  assert.equal(BULLRING.obstacles.length, 0);
+  assert.equal(BULLRING.platforms.length, 0);
+  assert.ok(BULLRING.enemies.length >= 4);
+  const normalJumpPeak = PLAYER_PHYSICS.jumpVelocity ** 2 / (2 * PLAYER_PHYSICS.gravity);
+  assert.ok(normalJumpPeak > 52 + 50, 'bull body has at least 50px of theoretical jump clearance');
+  const patrols = BULLRING.enemies.map(([type, x, , options]) => {
+    assert.equal(type, 'bull');
+    return [x - options.patrol, x + options.patrol];
+  });
+  for (let index = 1; index < patrols.length; index += 1) {
+    assert.ok(patrols[index][0] - patrols[index - 1][1] >= 500);
+  }
+  for (const checkpoint of BULLRING.checkpoints) {
+    assert.ok(patrols.every(([left, right]) => checkpoint.x < left - 100 || checkpoint.x > right + 100));
+  }
 });

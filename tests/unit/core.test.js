@@ -56,7 +56,8 @@ test('all levels are registered and directly selectable', () => {
   assert.ok(LEVELS.length >= 2);
   assert.equal(getLevel('factory').id, 'factory');
   assert.equal(getNextLevel('countryside').id, 'factory');
-  assert.equal(getNextLevel('factory'), null);
+  assert.equal(getNextLevel('factory').id, 'bullring');
+  assert.equal(getNextLevel('bullring'), null);
 });
 
 test('checkpoint retry and level restart restore their respective scores', () => {

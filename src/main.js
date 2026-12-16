@@ -5,7 +5,7 @@ import { runState } from './core/services.js';
 import { installTouchControls } from './input/touchControls.js';
 import { BootScene } from './scenes/BootScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
-import { CountrysideScene, FactoryScene } from './scenes/LevelScenes.js';
+import { CountrysideScene, FactoryScene, BullringScene } from './scenes/LevelScenes.js';
 import { GameOverScene, LevelCompleteScene, PauseScene } from './scenes/OverlayScenes.js';
 import { toggleFullscreen } from './ui/widgets.js';
 
@@ -37,7 +37,7 @@ const config = {
     default: 'arcade',
     arcade: { gravity: { y: PLAYER_PHYSICS.gravity }, debug: new URLSearchParams(location.search).has('debug'), fps: 60 },
   },
-  scene: [BootScene, MenuScene, CountrysideScene, FactoryScene, PauseScene, LevelCompleteScene, GameOverScene],
+  scene: [BootScene, MenuScene, CountrysideScene, FactoryScene, BullringScene, PauseScene, LevelCompleteScene, GameOverScene],
   input: { activePointers: 4 },
   disableContextMenu: true,
   callbacks: {

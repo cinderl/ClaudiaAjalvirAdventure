@@ -79,17 +79,20 @@ export class BaseLevelScene extends Phaser.Scene {
 
   createLevelTextures() {
     const factory = this.levelData.theme === 'factory';
+    const bullring = this.levelData.theme === 'bullring';
     const g = this.add.graphics();
     const groundKey = `${this.levelData.theme}-ground`;
     if (!this.textures.exists(groundKey)) {
-      g.fillStyle(factory ? 0x34465b : 0x80583b).fillRect(0, 0, 96, 100);
-      g.fillStyle(factory ? 0x536b7c : 0x9a6b43).fillRect(0, 8, 96, 92);
-      g.fillStyle(factory ? 0x9cb1b3 : 0x5caa4b).fillRect(0, 0, 96, 11);
-      g.fillStyle(factory ? 0xd5e1cf : 0x8ed45f).fillRect(0, 0, 96, 4);
+      g.fillStyle(bullring ? 0xb9804a : factory ? 0x34465b : 0x80583b).fillRect(0, 0, 96, 100);
+      g.fillStyle(bullring ? 0xd8a866 : factory ? 0x536b7c : 0x9a6b43).fillRect(0, 8, 96, 92);
+      g.fillStyle(bullring ? 0xeac47e : factory ? 0x9cb1b3 : 0x5caa4b).fillRect(0, 0, 96, 11);
+      g.fillStyle(bullring ? 0xffdda0 : factory ? 0xd5e1cf : 0x8ed45f).fillRect(0, 0, 96, 4);
       for (let x = 8; x < 96; x += 24) {
         if (factory) {
           g.fillStyle(0x26374c).fillRect(x, 18, 3, 70);
           g.fillStyle(0xa7bcc1).fillCircle(x + 4, 16, 2).fillCircle(x + 4, 84, 2);
+        } else if (bullring) {
+          g.fillStyle(0xc39159).fillRect(x, 24 + x % 9, 7, 3).fillRect(x + 9, 62, 5, 3);
         } else {
           g.fillStyle(0x68452f).fillCircle(x, 31 + (x % 3) * 11, 3);
           g.fillStyle(0xb78852).fillRect(x + 8, 54, 7, 4);
@@ -209,7 +212,7 @@ export class BaseLevelScene extends Phaser.Scene {
     this.goal = this.add.zone(x, y + 48, 65, 110);
     this.physics.add.existing(this.goal, true);
     this.goal.isSolid = false;
-    this.goalLabel = text(this, x, y - 35, this.levelData.theme === 'factory' ? 'EXIT' : 'PICNIC!', 18, { color: '#ffd166' }).setDepth(DEPTH.platform);
+    this.goalLabel = text(this, x, y - 35, this.levelData.theme === 'countryside' ? 'PICNIC!' : 'EXIT', 18, { color: '#ffd166' }).setDepth(DEPTH.platform);
   }
 
   buildConveyorsAndHazards() {
@@ -245,9 +248,12 @@ export class BaseLevelScene extends Phaser.Scene {
     const landOnTop = (player, platform) => {
       if (!platform.oneWay) return true;
       const relativeVelocityY = player.body.velocity.y - platform.body.velocity.y;
-      // Ignore contact while rising through the underside; keep the ordinary
-      // Arcade separation when falling onto the top surface.
-      return relativeVelocityY >= 0;
+      // A one-way platform only catches feet approaching from above. Merely
+      // falling is not enough: a short jump can end while still underneath or
+      // inside a platform, where Arcade would otherwise collide with its sides.
+      const previousFeet = player.body.prev.y + player.body.height;
+      const previousTop = platform.body.prev?.y ?? platform.body.top;
+      return relativeVelocityY >= 0 && previousFeet <= previousTop + 2;
     };
     this.physics.add.collider(this.player, this.solids, undefined, landOnTop);
     this.physics.add.collider(this.player, this.movers, undefined, landOnTop);
@@ -263,6 +269,10 @@ export class BaseLevelScene extends Phaser.Scene {
     this.physics.add.overlap(this.playerProjectiles, this.enemies, (shot, enemy) => {
       if (!shot.active || !enemy.active) return;
       recycleProjectile(shot);
+      if (enemy.immuneToShots) {
+        this.effects.burst(shot.x, shot.y, 0xfff5d6, 4);
+        return;
+      }
       this.effects.burst(shot.x, shot.y, 0xffd166, 6);
       this.audio.play('hit');
       if (enemy.takeDamage(1)) {
@@ -317,6 +327,11 @@ export class BaseLevelScene extends Phaser.Scene {
     addAudioButton(this, 851, 41);
     addFullscreenButton(this, 798, 41);
     this.checkpointText = text(this, GAME_WIDTH / 2, 99, '', 19, { color: '#70e1b2' }).setScrollFactor(0).setDepth(DEPTH.hud).setAlpha(0);
+    if (this.levelData.theme === 'bullring') {
+      const hint = text(this, GAME_WIDTH / 2, 112, 'Jump over the bulls — shooting won\'t work! Hold jump to leap higher.', 18, { color: '#fff5d6' })
+        .setScrollFactor(0).setDepth(DEPTH.hud);
+      this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
+    }
     this.updateHud();
   }
 
