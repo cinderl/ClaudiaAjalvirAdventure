@@ -9,24 +9,24 @@ export const LEVELS = Object.freeze([
     accent: '#ffd166', difficulty: 'Gentle',
   }),
   Object.freeze({
-    id: 'bullring', number: 2, name: 'The Bullring', shortName: 'Bullring',
-    scene: 'BullringScene', description: 'Jump the bulls to the sound of the band',
-    accent: '#ffd166', difficulty: 'Easy',
-  }),
-  Object.freeze({
-    id: 'factory', number: 3, name: 'The Secret Factory', shortName: 'Secret Factory',
-    scene: 'FactoryScene', description: 'Whirring machines & one very grumpy robot',
-    accent: '#70e1b2', difficulty: 'Easy +',
-  }),
-  Object.freeze({
-    id: 'square', number: 4, name: 'The Square', shortName: 'The Square',
+    id: 'square', number: 2, name: 'The Square', shortName: 'The Square',
     scene: 'SquareScene', description: 'Dodge the storks until the exit appears',
     accent: '#ffd166', difficulty: 'Survival',
   }),
   Object.freeze({
-    id: 'home', number: 5, name: 'Showdown at Home', shortName: 'Home',
+    id: 'bullring', number: 3, name: 'The Bullring', shortName: 'Bullring',
+    scene: 'BullringScene', description: 'Jump the bulls to the sound of the band',
+    accent: '#ffd166', difficulty: 'Easy',
+  }),
+  Object.freeze({
+    id: 'home', number: 4, name: 'Showdown at Home', shortName: 'Home',
     scene: 'HomeScene', description: 'Face Mum and her flying flip-flops',
-    accent: '#ffb88c', difficulty: 'Final boss',
+    accent: '#ffb88c', difficulty: 'Boss',
+  }),
+  Object.freeze({
+    id: 'factory', number: 5, name: 'The Secret Factory', shortName: 'Secret Factory',
+    scene: 'FactoryScene', description: 'Whirring machines & one very grumpy robot',
+    accent: '#70e1b2', difficulty: 'Easy +',
   }),
 ]);
 

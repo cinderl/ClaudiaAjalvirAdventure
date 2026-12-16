@@ -59,15 +59,30 @@ export function addAudioButton(scene, x = GAME_WIDTH - 38, y = 34) {
   return control;
 }
 
-/** Toggle browser fullscreen for the whole game page, including touch controls. */
-export function toggleFullscreen() {
-  if (document.fullscreenElement) return document.exitFullscreen?.().catch(() => {});
-  return document.documentElement.requestFullscreen?.().catch(() => {});
+async function lockLandscape() {
+  try { await screen.orientation?.lock?.('landscape'); } catch { /* Not supported or not permitted by this browser. */ }
 }
 
-/** Enter fullscreen without toggling out if already active. */
-export function requestFullscreen() {
-  if (!document.fullscreenElement) return document.documentElement.requestFullscreen?.().catch(() => {});
+/** Toggle browser fullscreen for the whole game page, including touch controls. */
+export async function toggleFullscreen() {
+  if (document.fullscreenElement) {
+    screen.orientation?.unlock?.();
+    try { await document.exitFullscreen?.(); } catch { /* Fullscreen is optional. */ }
+  } else {
+    await requestFullscreen();
+  }
+}
+
+/** Call from a user gesture: browsers may reject fullscreen or orientation lock. */
+export async function requestFullscreen() {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+  } catch { /* The installed app or browser may not support fullscreen. */ }
+  await lockLandscape();
+}
+
+export function prepareInstalledOrientation() {
+  if (window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) lockLandscape();
 }
 
 export function addFullscreenButton(scene, x = GAME_WIDTH - 96, y = 34) {

@@ -1,5 +1,6 @@
 import { build } from 'esbuild';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -30,6 +31,10 @@ const html = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#17223b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <meta name="description" content="Join Claudia in an original, cheerful pixel-art arcade adventure through Ajalvir.">
   <title>Claudia's Ajalvir Adventure</title>
   <style>${css}</style>
@@ -48,10 +53,25 @@ const html = `<!doctype html>
     }
   </script>
   <script>if (window.Phaser) { ${js} }</script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(() => {});</script>
 </body>
 </html>
 `;
 await mkdir(path.join(root, 'dist'), { recursive: true });
 await writeFile(path.join(root, 'index.html'), html);
 await writeFile(path.join(root, 'dist/index.html'), html);
+const pwaDir = path.join(root, 'src/pwa');
+const distDir = path.join(root, 'dist');
+const manifest = await readFile(path.join(pwaDir, 'manifest.webmanifest'));
+const worker = await readFile(path.join(pwaDir, 'service-worker.js'), 'utf8');
+const icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const hash = createHash('sha256').update(html).update(manifest).update(worker);
+await mkdir(path.join(distDir, 'icons'), { recursive: true });
+for (const icon of icons) {
+  const source = path.join(pwaDir, 'icons', icon);
+  hash.update(await readFile(source));
+  await copyFile(source, path.join(distDir, 'icons', icon));
+}
+await writeFile(path.join(distDir, 'manifest.webmanifest'), manifest);
+await writeFile(path.join(distDir, 'service-worker.js'), worker.replace('__BUILD_VERSION__', hash.digest('hex').slice(0, 16)));
 console.log(`Built index.html and dist/index.html (${(Buffer.byteLength(html) / 1024).toFixed(0)} KiB; Phaser via CDN)`);

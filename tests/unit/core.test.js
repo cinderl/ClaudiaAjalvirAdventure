@@ -55,12 +55,12 @@ test('denied storage falls back to memory and play can continue', () => {
 test('all levels are registered and directly selectable', () => {
   assert.ok(LEVELS.length >= 2);
   assert.equal(getLevel('factory').id, 'factory');
-  assert.equal(getNextLevel('countryside').id, 'bullring');
-  assert.equal(getNextLevel('bullring').id, 'factory');
-  assert.equal(getNextLevel('factory').id, 'square');
-  assert.equal(getNextLevel('square').id, 'home');
-  assert.equal(getNextLevel('home'), null);
-  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['countryside', 1], ['bullring', 2], ['factory', 3], ['square', 4], ['home', 5]]);
+  assert.equal(getNextLevel('countryside').id, 'square');
+  assert.equal(getNextLevel('square').id, 'bullring');
+  assert.equal(getNextLevel('bullring').id, 'home');
+  assert.equal(getNextLevel('home').id, 'factory');
+  assert.equal(getNextLevel('factory'), null);
+  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['countryside', 1], ['square', 2], ['bullring', 3], ['home', 4], ['factory', 5]]);
 });
 
 test('checkpoint retry and level restart restore their respective scores', () => {

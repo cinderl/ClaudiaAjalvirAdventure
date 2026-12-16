@@ -14,7 +14,11 @@ docker compose up -d
 
 Open **http://localhost:3344**. Stop the server with `docker compose down`. Compose serves `dist/` read-only using Nginx, so rebuild after changing source. Alternatively, `npm run compose:up` builds and starts the server.
 
-The build writes the complete playable `index.html` and an identical `dist/index.html`. Claudia's frames, game code, styles, generated art and sounds need no separate runtime files. Phaser **3.90.0** is loaded from a CDN: an internet connection is required. If the CDN is blocked, the page displays an explanation rather than a blank screen. Do not open the source modules directly in a browser; build first.
+The build writes the complete playable `index.html` and an identical `dist/index.html`. Claudia's frames, game code, styles, generated art and sounds need no separate runtime files. Phaser **3.90.0** loads from a CDN on first use; if unavailable, the page displays an explanation rather than a blank screen. Do not open the source modules directly in a browser; build first.
+
+### Install as an app
+
+Open the served game in a supported browser and use its **Install app** or **Add to Home Screen** command. The installed PWA requests fullscreen and landscape orientation; support varies by operating system and browser. A service worker caches the game, icons and Phaser for offline play after a successful online visit. For installation and service workers, use HTTPS or `localhost`; plain HTTP on another device is not a secure context. The root standalone HTML remains playable online, while PWA assets are emitted into `dist/` for hosting.
 
 ## Controls
 
@@ -27,7 +31,7 @@ The build writes the complete playable `index.html` and an identical `dist/index
 | Pause | Escape | Pause button in HUD |
 | Fullscreen | F | Fullscreen button in menu and HUD |
 
-Press crouch again or jump to stand. Hold jump briefly for a lower jump. Jumping from crouch gives Claudia extra height; beneath a low ceiling she keeps her smaller collision body until there's room to stand. Starting a level requests fullscreen; browsers require this to follow a user action, so it begins when Play or a level choice is activated. Use the sound button to mute; browsers start audio only after a user gesture. Touch controls appear on touch devices; add `?touch=1` to force them for testing. Add `?debug=1` to display Arcade Physics bodies. Landscape orientation is recommended on phones.
+Press crouch again or jump to stand. Hold jump briefly for a lower jump. Jumping from crouch gives Claudia extra height; beneath a low ceiling she keeps her smaller collision body until there's room to stand. Starting a level requests fullscreen and landscape; browsers may require a user gesture or decline either request. If necessary, rotate the device manually and use the fullscreen button. Use the sound button to mute; browsers start audio only after a user gesture. Touch controls appear on touch devices; add `?touch=1` to force them for testing. Add `?debug=1` to display Arcade Physics bodies. Landscape orientation is recommended on phones.
 
 Choose a level on the title screen, or use Continue to return to the most recently selected level and its saved checkpoint. Health is restored on retry. The game stores progress, best scores, checkpoints and mute preference in local storage where available; blocked storage falls back to the current session. Score and collected stars are session-only and reset when starting from the menu or reloading.
 

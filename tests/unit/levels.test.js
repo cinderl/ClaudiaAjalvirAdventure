@@ -60,9 +60,8 @@ test('square is a one-minute, single-screen stork survival arena', () => {
   assert.equal(SQUARE.goal.y + 97, SQUARE.ground[0].y);
 });
 
-test('home is a single-screen final boss arena', () => {
-  assert.equal(LEVELS.at(-1).id, HOME.id);
-  assert.equal(LEVELS.at(-1).scene, 'HomeScene');
+test('home is a single-screen boss arena', () => {
+  assert.ok(LEVELS.some((entry) => entry.id === HOME.id && entry.scene === 'HomeScene'));
   assert.equal(HOME.width, 960);
   assert.deepEqual(HOME.checkpoints, [HOME.spawn]);
   assert.deepEqual(HOME.enemies.map(([type]) => type), ['mum']);

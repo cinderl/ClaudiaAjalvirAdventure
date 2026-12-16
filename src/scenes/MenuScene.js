@@ -24,26 +24,26 @@ export class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: heroine, y: 451, angle: { from: -1.2, to: 1.2 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.add.ellipse(786, 457, 150, 22, 0x17223b, 0.2).setDepth(3);
 
-    panel(this, 66, 204, 582, 122, 0x17223b, 0.72);
-    text(this, 355, 219, 'CHOOSE YOUR ADVENTURE · ALL LEVELS UNLOCKED', 14, { color: '#70e1b2', strokeThickness: 2 });
+    panel(this, 105, 207, 500, 104, 0x17223b, 0.72);
+    text(this, 355, 219, 'CHOOSE YOUR ADVENTURE · ALL LEVELS UNLOCKED', 13, { color: '#70e1b2', strokeThickness: 2 });
     let page = 0;
     let cards = [];
     const renderCards = () => {
       cards.forEach((card) => card.destroy());
       cards = [];
       LEVELS.slice(page * 2, page * 2 + 2).forEach((level, index) => {
-        const x = 221 + index * 271;
-        cards.push(button(this, x, 274, `${level.number}  ${level.shortName}`, () => this.startLevel(level.id), {
-          width: 252, height: 76, fontSize: 19, color: index === 0 ? 0x4385be : 0x536b7c,
+        const x = 241 + index * 228;
+        cards.push(button(this, x, 271, `${level.number}  ${level.shortName}`, () => this.startLevel(level.id), {
+          width: 188, height: 60, fontSize: 15, color: index === 0 ? 0x4385be : 0x536b7c,
         }));
         const completed = save.completed.includes(level.id);
-        cards.push(text(this, x, 298, `${level.difficulty}${completed ? '  ·  ✓ completed' : ''}`, 11, { color: completed ? '#70e1b2' : '#fff5d6', strokeThickness: 2 }));
+        cards.push(text(this, x, 290, `${level.difficulty}${completed ? '  ·  ✓ completed' : ''}`, 10, { color: completed ? '#70e1b2' : '#fff5d6', strokeThickness: 2 }));
       });
     };
     renderCards();
     if (LEVELS.length > 2) {
-      button(this, 88, 274, '‹', () => { page = (page - 1 + Math.ceil(LEVELS.length / 2)) % Math.ceil(LEVELS.length / 2); renderCards(); }, { width: 38, height: 48, fontSize: 23, color: 0x354766 });
-      button(this, 623, 274, '›', () => { page = (page + 1) % Math.ceil(LEVELS.length / 2); renderCards(); }, { width: 38, height: 48, fontSize: 23, color: 0x354766 });
+      button(this, 128, 271, '‹', () => { page = (page - 1 + Math.ceil(LEVELS.length / 2)) % Math.ceil(LEVELS.length / 2); renderCards(); }, { width: 38, height: 48, fontSize: 23, color: 0x354766 });
+      button(this, 582, 271, '›', () => { page = (page + 1) % Math.ceil(LEVELS.length / 2); renderCards(); }, { width: 38, height: 48, fontSize: 23, color: 0x354766 });
     }
 
     const lastIndex = getLevelIndex(save.lastLevel);
@@ -54,7 +54,7 @@ export class MenuScene extends Phaser.Scene {
     panel(this, 126, 432, 568, 73, 0x17223b, 0.78);
     text(this, 410, 452, '← →  MOVE     ↑ / SPACE  JUMP     ↓  CROUCH', 15, { strokeThickness: 2 });
     text(this, 410, 480, 'Z / X  SHOOT     ESC  PAUSE     ·     Touch controls on mobile', 14, { color: '#ffd166', strokeThickness: 2 });
-    text(this, 26, 520, 'Original procedural world · Unlimited retries', 12, { originX: 0, strokeThickness: 2, color: '#fff5d6' });
+    text(this, 26, 520, 'From Dad to Claudia · 2026', 12, { originX: 0, strokeThickness: 2, color: '#fff5d6' });
     text(this, 934, 520, `BEST  ${String(Math.max(0, ...Object.values(save.bestScores))).padStart(6, '0')}`, 12, { originX: 1, strokeThickness: 2 });
     addAudioButton(this);
     addFullscreenButton(this);
