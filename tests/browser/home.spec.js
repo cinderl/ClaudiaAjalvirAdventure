@@ -57,7 +57,15 @@ test('Mum dodges shots and throws damaging flip-flops', async ({ page }) => {
     shot.setVelocity(590, 0);
     shot.spawnedAt = scene.time.now;
   });
-  await page.waitForFunction(() => game.scene.getScene('HomeScene').boss._dodgeTime > 0);
+  await page.waitForFunction(() => {
+    const scene = game.scene.getScene('HomeScene');
+    if (scene.boss._dodgeTime <= 0) return false;
+    scene.playerProjectiles.getChildren().forEach((projectile) => {
+      projectile.setActive(false).setVisible(false);
+      projectile.body.enable = false;
+    });
+    return true;
+  });
   const shot = await page.evaluate(() => {
     const scene = game.scene.getScene('HomeScene');
     const projectile = scene.enemyProjectiles.getChildren().find((item) => item.active && item.isFlipFlop);
@@ -104,6 +112,34 @@ test('a flip-flop damages Claudia and is recycled', async ({ page }) => {
     scene.player.invulnerableUntil = 0;
   });
   await expect.poll(() => page.evaluate(() => game.scene.getScene('HomeScene').health), { timeout: 10000 }).toBeLessThan(5);
+});
+
+test("Claudia's shots destroy Mum's flip-flops on impact", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('HomeScene');
+    const x = scene.boss.x - 120;
+    const y = scene.boss.body.center.y;
+    const playerShot = scene.playerProjectiles.get(x, y, 'player-star');
+    playerShot.enableBody(true, x, y, true, true);
+    playerShot.body.setAllowGravity(false);
+    playerShot.body.reset(x, y);
+    playerShot.setVelocity(0, 0);
+    playerShot.spawnedAt = scene.time.now;
+
+    const flipFlop = scene.enemyProjectiles.get(x, y, 'claudia-ajalvir-enemy-flip-flop');
+    flipFlop.enableBody(true, x, y, true, true);
+    flipFlop.body.setAllowGravity(false);
+    flipFlop.body.reset(x, y);
+    flipFlop.setVelocity(0, 0);
+    flipFlop.isFlipFlop = true;
+    flipFlop.spawnedAt = scene.time.now;
+    window.projectileCollisionTest = { playerShot, flipFlop };
+  });
+  await expect.poll(() => page.evaluate(() => ({
+    playerShot: window.projectileCollisionTest.playerShot.active,
+    flipFlop: window.projectileCollisionTest.flipFlop.active,
+  }))).toEqual({ playerShot: false, flipFlop: false });
 });
 
 test('touching Mum does not damage Claudia', async ({ page }) => {

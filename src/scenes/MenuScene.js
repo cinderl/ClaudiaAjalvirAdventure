@@ -22,28 +22,29 @@ export class MenuScene extends Phaser.Scene {
     const heroine = this.add.image(788, 457, 'claudia-wave').setOrigin(0.5, 1);
     heroine.setScale(250 / heroine.height).setDepth(4);
     this.tweens.add({ targets: heroine, y: 451, angle: { from: -1.2, to: 1.2 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.add.ellipse(786, 457, 150, 22, 0x17223b, 0.2).setDepth(3);
-
-    panel(this, 105, 207, 500, 104, 0x17223b, 0.72);
-    text(this, 355, 219, 'CHOOSE YOUR ADVENTURE · ALL LEVELS UNLOCKED', 13, { color: '#70e1b2', strokeThickness: 2 });
+    panel(this, 105, 225, 500, 76, 0x17223b, 0.72);
+    const levelIcons = { countryside: '✦', square: '■', bullring: '▲', home: '♥', factory: '⚙' };
+    const levelsPerPage = 4;
     let page = 0;
     let cards = [];
     const renderCards = () => {
       cards.forEach((card) => card.destroy());
       cards = [];
-      LEVELS.slice(page * 2, page * 2 + 2).forEach((level, index) => {
-        const x = 241 + index * 228;
-        cards.push(button(this, x, 271, `${level.number}  ${level.shortName}`, () => this.startLevel(level.id), {
-          width: 188, height: 60, fontSize: 15, color: index === 0 ? 0x4385be : 0x536b7c,
-        }));
-        const completed = save.completed.includes(level.id);
-        cards.push(text(this, x, 290, `${level.difficulty}${completed ? '  ·  ✓ completed' : ''}`, 10, { color: completed ? '#70e1b2' : '#fff5d6', strokeThickness: 2 }));
+      LEVELS.slice(page * levelsPerPage, (page + 1) * levelsPerPage).forEach((level, index) => {
+        const x = 195 + index * 107;
+        const card = button(this, x, 263, level.shortName, () => this.startLevel(level.id), {
+          width: 100, height: 60, fontSize: 12, color: index % 2 === 0 ? 0x4385be : 0x536b7c,
+        });
+        card.label.setY(13);
+        card.add(text(this, 0, -12, levelIcons[level.id] || '◆', 18, { color: '#ffd166' }));
+        cards.push(card);
       });
     };
     renderCards();
-    if (LEVELS.length > 2) {
-      button(this, 128, 271, '‹', () => { page = (page - 1 + Math.ceil(LEVELS.length / 2)) % Math.ceil(LEVELS.length / 2); renderCards(); }, { width: 38, height: 48, fontSize: 23, color: 0x354766 });
-      button(this, 582, 271, '›', () => { page = (page + 1) % Math.ceil(LEVELS.length / 2); renderCards(); }, { width: 38, height: 48, fontSize: 23, color: 0x354766 });
+    if (LEVELS.length > levelsPerPage) {
+      const pageCount = Math.ceil(LEVELS.length / levelsPerPage);
+      button(this, 126, 263, '‹', () => { page = (page - 1 + pageCount) % pageCount; renderCards(); }, { width: 34, height: 44, fontSize: 23, color: 0x354766 });
+      button(this, 584, 263, '›', () => { page = (page + 1) % pageCount; renderCards(); }, { width: 34, height: 44, fontSize: 23, color: 0x354766 });
     }
 
     const lastIndex = getLevelIndex(save.lastLevel);

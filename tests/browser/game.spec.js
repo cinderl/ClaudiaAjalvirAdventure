@@ -117,9 +117,9 @@ async function clickCanvasPoint(page, point) {
 }
 
 async function clickLevelChoice(page, level) {
-  for (let pageIndex = 0; pageIndex < Math.ceil(LEVELS.length / 2); pageIndex += 1) {
+  for (let pageIndex = 0; pageIndex < Math.ceil(LEVELS.length / 4); pageIndex += 1) {
     if (labelForLevel(await visibleLabels(page, MENU_SCENE), level)) break;
-    await clickCanvasPoint(page, { x: 582, y: 271 });
+    await clickCanvasPoint(page, { x: 584, y: 263 });
   }
   await expect.poll(async () => {
     const labels = await visibleLabels(page, MENU_SCENE);
@@ -319,8 +319,11 @@ test('main menu shows a Play control and all registered level choices', async ({
   let labels = await visibleLabels(page, MENU_SCENE);
   expect(labels.some(isPlayLabel)).toBe(true);
   const allLabels = [...labels];
-  for (let pageIndex = 1; pageIndex < Math.ceil(LEVELS.length / 2); pageIndex += 1) {
-    await clickCanvasPoint(page, { x: 582, y: 271 });
+  for (const level of LEVELS.slice(0, 4)) {
+    expect(labelForLevel(labels, level), `First row missing ${level.name}`).toBeTruthy();
+  }
+  for (let pageIndex = 1; pageIndex < Math.ceil(LEVELS.length / 4); pageIndex += 1) {
+    await clickCanvasPoint(page, { x: 584, y: 263 });
     labels = await visibleLabels(page, MENU_SCENE);
     allLabels.push(...labels);
   }
