@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { COUNTRYSIDE, FACTORY } from '../../src/levels/definitions.js';
+import { LEVELS } from '../../src/levels/registry.js';
+
+for (const level of [COUNTRYSIDE, FACTORY]) {
+  test(`${level.id}: geometry, encounters and checkpoints are coherent`, () => {
+    assert.ok(level.width > 4000);
+    assert.ok(level.platforms.length > 8);
+    assert.ok(level.enemies.length >= 4);
+    assert.ok(level.collectibles.length > 15);
+    assert.ok(level.obstacles.length >= 1);
+    assert.ok(level.movingPlatforms.length >= 1);
+    assert.deepEqual(level.checkpoints[0], level.spawn);
+    level.checkpoints.forEach((point) => {
+      assert.ok(point.x >= 0 && point.x < level.width);
+      assert.ok(Number.isFinite(point.y));
+    });
+    for (const platform of [...level.ground, ...level.platforms, ...level.obstacles]) {
+      assert.ok(platform.width > 0 && platform.height > 0);
+      assert.ok(platform.x >= 0 && platform.x + platform.width <= level.width);
+    }
+    assert.ok(level.goal.x > level.checkpoints.at(-1).x);
+  });
+
+  test(`${level.id}: crouch tunnels admit a crouched body but not a standing body`, () => {
+    for (const obstacle of level.obstacles) {
+      const ground = level.ground.find((part) => obstacle.x >= part.x && obstacle.x + obstacle.width <= part.x + part.width);
+      assert.ok(ground, 'low obstacle must be over solid ground');
+      const clearance = ground.y - (obstacle.y + obstacle.height);
+      assert.ok(clearance >= 62 && clearance < 106, `clearance ${clearance}`);
+    }
+  });
+
+  test(`${level.id}: registered scene and metadata exist`, () => {
+    assert.ok(LEVELS.some((entry) => entry.id === level.id && entry.scene));
+  });
+}
+
+test('factory has a boss and conveyor belts', () => {
+  assert.ok(FACTORY.enemies.some(([type]) => type === 'boss'));
+  assert.ok(FACTORY.conveyors.length >= 2);
+});

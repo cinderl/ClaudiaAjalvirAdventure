@@ -1,0 +1,880 @@
+import { DEPTH } from '../core/constants.js';
+
+const INK = 0x17223b;
+const CREAM = 0xfff5d6;
+const YELLOW = 0xffd166;
+const CORAL = 0xef476f;
+const MINT = 0x70e1b2;
+const SKY = 0x75ccee;
+const BLUE = 0x4385be;
+const WHITE = 0xffffff;
+
+const TEXTURE_PREFIX = 'claudia-ajalvir-enemy';
+const PROJECTILE_TEXTURE = `${TEXTURE_PREFIX}-projectile`;
+const SCENE_SHUTDOWN = 'shutdown';
+
+const ENEMY_CONFIG = Object.freeze({
+  sprout: Object.freeze({
+    health: 2, speed: 54, score: 100, width: 64, height: 76,
+    bodyWidth: 38, bodyHeight: 66, frames: 2, animationMs: 190,
+    projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
+  }),
+  beetle: Object.freeze({
+    health: 2, speed: 122, score: 150, width: 76, height: 64,
+    bodyWidth: 60, bodyHeight: 48, frames: 2, animationMs: 105,
+    projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
+  }),
+  turret: Object.freeze({
+    health: 3, speed: 0, score: 225, width: 72, height: 88,
+    bodyWidth: 52, bodyHeight: 80, frames: 1, animationMs: 0,
+    projectileSpeed: 178, cooldown: 1950, initialCooldown: 800, muzzleY: -16,
+    stationary: true,
+  }),
+  brute: Object.freeze({
+    health: 6, speed: 45, score: 450, width: 88, height: 104,
+    bodyWidth: 62, bodyHeight: 94, frames: 2, animationMs: 235,
+    projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
+  }),
+  boss: Object.freeze({
+    health: 18, speed: 58, score: 2500, width: 112, height: 112,
+    bodyWidth: 82, bodyHeight: 102, frames: 2, animationMs: 245,
+    projectileSpeed: 205, cooldown: 2850, initialCooldown: 1350, muzzleY: -10,
+    telegraphMs: 650, jumpSpeed: 445,
+  }),
+});
+
+function textureKey(type, frame = 0) {
+  return `${TEXTURE_PREFIX}-${type}-${frame}`;
+}
+
+function rect(graphics, color, x, y, width, height, alpha = 1) {
+  graphics.fillStyle(color, alpha);
+  graphics.fillRect(x, y, width, height);
+}
+
+function poly(graphics, color, points, alpha = 1) {
+  if (!points.length) return;
+  graphics.fillStyle(color, alpha);
+  graphics.beginPath();
+  graphics.moveTo(points[0][0], points[0][1]);
+  for (let index = 1; index < points.length; index += 1) {
+    graphics.lineTo(points[index][0], points[index][1]);
+  }
+  graphics.closePath();
+  graphics.fillPath();
+}
+
+function drawSprout(graphics, frame) {
+  const step = frame === 0 ? 0 : 2;
+
+  // A little walking root-vegetable gardener, with a leaf hat and overalls.
+  poly(graphics, INK, [[25, 18], [17, 10], [18, 3], [24, 5], [31, 15]]);
+  poly(graphics, 0x3c9a62, [[25, 15], [20, 9], [20, 6], [23, 7], [28, 15]]);
+  poly(graphics, INK, [[30, 17], [29, 7], [35, 1], [40, 4], [39, 12], [36, 18]]);
+  poly(graphics, MINT, [[33, 14], [32, 8], [35, 4], [38, 5], [36, 13]]);
+  poly(graphics, INK, [[36, 18], [40, 7], [48, 6], [51, 11], [45, 18]]);
+  poly(graphics, 0x54b968, [[39, 15], [42, 10], [47, 9], [48, 11], [43, 16]]);
+  rect(graphics, 0x28614b, 31, 13, 5, 10);
+
+  // Root face, deliberately stepped rather than smoothly oval for pixel edges.
+  poly(graphics, INK, [[18, 17], [45, 17], [51, 23], [52, 38], [47, 47], [38, 52], [24, 50], [15, 43], [12, 31], [14, 22]]);
+  poly(graphics, CREAM, [[19, 20], [43, 20], [48, 24], [49, 37], [44, 44], [37, 48], [25, 47], [18, 41], [15, 31], [17, 24]]);
+  rect(graphics, 0xf4cf8b, 17, 35, 5, 7);
+  rect(graphics, WHITE, 22, 22, 14, 3, 0.65);
+  rect(graphics, 0xe9b878, 41, 40, 4, 3);
+
+  // Grumpy eyebrows, but bright cheeks keep the countryside enemies friendly.
+  rect(graphics, INK, 23, 27, 9, 3);
+  rect(graphics, INK, 29, 30, 4, 2);
+  rect(graphics, INK, 38, 27, 8, 3);
+  rect(graphics, INK, 38, 30, 3, 2);
+  rect(graphics, WHITE, 26, 32, 6, 5);
+  rect(graphics, WHITE, 38, 32, 6, 5);
+  rect(graphics, INK, 29, 33, 3, 4);
+  rect(graphics, INK, 40, 33, 3, 4);
+  rect(graphics, CORAL, 19, 38, 6, 3, 0.72);
+  rect(graphics, CORAL, 43, 38, 4, 3, 0.65);
+  rect(graphics, 0xb77b58, 33, 37, 4, 4);
+  rect(graphics, INK, 30, 43, 10, 2);
+  rect(graphics, CREAM, 34, 43, 4, 1);
+
+  // Body, scarf, arms and stitched blue overalls.
+  rect(graphics, INK, 17, 47, 34, 22);
+  rect(graphics, 0x4ea96c, 20, 48, 28, 17);
+  rect(graphics, INK, 10, 49, 10, 8);
+  rect(graphics, 0x4ea96c, 12, 50, 8, 5);
+  rect(graphics, CREAM, 8, 54, 8, 6);
+  rect(graphics, INK, 48, 48, 9, 8);
+  rect(graphics, 0x4ea96c, 48, 49, 7, 5);
+  rect(graphics, CREAM, 53, 52, 7, 6);
+  rect(graphics, CORAL, 19, 47, 29, 4);
+  rect(graphics, YELLOW, 21, 49, 4, 4);
+  poly(graphics, BLUE, [[23, 53], [29, 53], [29, 57], [38, 57], [38, 53], [45, 53], [46, 68], [21, 68]]);
+  rect(graphics, 0x32678f, 24, 61, 18, 4);
+  rect(graphics, SKY, 26, 55, 3, 5);
+  rect(graphics, SKY, 39, 55, 3, 5);
+  rect(graphics, YELLOW, 25, 55, 3, 3);
+  rect(graphics, YELLOW, 40, 55, 3, 3);
+  rect(graphics, INK, 32, 59, 2, 9);
+
+  // Alternating boots provide a tiny two-frame walking cycle.
+  rect(graphics, INK, 21, 66, 10, 7 + step);
+  rect(graphics, INK, 37, 66, 10, 9 - step);
+  rect(graphics, 0x754f3c, 17 - step, 70, 15, 5);
+  rect(graphics, 0x754f3c, 36 + step, 70, 15, 5);
+  rect(graphics, 0xa8764e, 18 - step, 70, 11, 2);
+  rect(graphics, 0xa8764e, 38 + step, 70, 10, 2);
+}
+
+function drawBeetle(graphics, frame) {
+  const step = frame === 0 ? 0 : 2;
+
+  // Antennae and six jointed legs sit behind the large, shiny shell.
+  rect(graphics, INK, 56, 8, 3, 14);
+  rect(graphics, INK, 59, 6, 8, 3);
+  rect(graphics, CORAL, 65, 4, 5, 5);
+  rect(graphics, INK, 48, 9, 3, 13);
+  rect(graphics, INK, 43, 7, 7, 3);
+  rect(graphics, YELLOW, 41, 5, 5, 5);
+
+  rect(graphics, INK, 15, 43, 5, 12 + step);
+  rect(graphics, INK, 8, 52 + step, 12, 4);
+  rect(graphics, INK, 29, 45, 5, 15 - step);
+  rect(graphics, INK, 24, 57 - step, 12, 4);
+  rect(graphics, INK, 44, 44, 5, 12 + step);
+  rect(graphics, INK, 43, 54 + step, 13, 4);
+  rect(graphics, INK, 15, 21, 4, 8);
+  rect(graphics, INK, 9, 17, 10, 4);
+  rect(graphics, INK, 37, 19, 4, 8);
+  rect(graphics, INK, 34, 15, 9, 4);
+
+  poly(graphics, INK, [[8, 31], [13, 21], [25, 14], [43, 12], [54, 18], [60, 30], [57, 44], [47, 51], [20, 51], [10, 45]]);
+  poly(graphics, 0x397d59, [[12, 31], [17, 23], [27, 18], [42, 16], [51, 21], [56, 31], [53, 41], [45, 47], [21, 47], [14, 42]]);
+  poly(graphics, MINT, [[16, 29], [21, 23], [30, 20], [34, 20], [31, 43], [21, 43], [16, 39]]);
+  poly(graphics, 0x54b968, [[38, 19], [43, 19], [50, 24], [53, 31], [50, 41], [43, 44], [36, 44]]);
+  rect(graphics, INK, 33, 17, 4, 30);
+  rect(graphics, 0xc5f0b2, 20, 24, 8, 4, 0.75);
+  rect(graphics, YELLOW, 20, 34, 5, 5);
+  rect(graphics, YELLOW, 44, 26, 5, 6);
+  rect(graphics, 0x28614b, 43, 38, 6, 4);
+  rect(graphics, 0x28614b, 25, 29, 4, 4);
+
+  // A cream-coloured face peeks out from under the shell.
+  poly(graphics, INK, [[51, 25], [65, 23], [71, 28], [73, 40], [68, 48], [55, 49], [49, 43]]);
+  poly(graphics, CREAM, [[55, 28], [64, 27], [68, 30], [69, 39], [65, 44], [56, 45], [53, 41]]);
+  rect(graphics, WHITE, 61, 30, 6, 6);
+  rect(graphics, INK, 64, 32, 3, 4);
+  rect(graphics, INK, 57, 28, 10, 2);
+  rect(graphics, INK, 58, 30, 3, 2);
+  rect(graphics, CORAL, 55, 38, 5, 3, 0.7);
+  rect(graphics, INK, 60, 41, 7, 2);
+  rect(graphics, 0xa8764e, 69, 35, 4, 4);
+}
+
+function drawTurret(graphics) {
+  // Riveted factory base with hazard stripes.
+  rect(graphics, INK, 7, 72, 58, 12);
+  rect(graphics, 0x506070, 11, 73, 50, 7);
+  rect(graphics, INK, 3, 81, 25, 5);
+  rect(graphics, INK, 45, 81, 24, 5);
+  rect(graphics, 0x82929b, 10, 69, 52, 7);
+  rect(graphics, YELLOW, 13, 70, 9, 5);
+  rect(graphics, YELLOW, 31, 70, 9, 5);
+  rect(graphics, YELLOW, 49, 70, 9, 5);
+  poly(graphics, INK, [[18, 70], [23, 70], [18, 75], [13, 75]]);
+  poly(graphics, INK, [[36, 70], [41, 70], [36, 75], [31, 75]]);
+  poly(graphics, INK, [[54, 70], [59, 70], [54, 75], [49, 75]]);
+
+  rect(graphics, INK, 22, 43, 30, 28);
+  rect(graphics, 0x6c7c86, 26, 44, 22, 24);
+  rect(graphics, 0x9eabb0, 28, 45, 6, 20);
+  rect(graphics, 0x3d4d5d, 42, 45, 5, 21);
+  rect(graphics, CREAM, 28, 48, 3, 3);
+  rect(graphics, CREAM, 43, 61, 3, 3);
+  rect(graphics, INK, 18, 61, 38, 7);
+  rect(graphics, 0x82929b, 22, 62, 30, 3);
+
+  // The barrel is part of the texture and flips with the turret.
+  rect(graphics, INK, 45, 23, 25, 16);
+  rect(graphics, 0x657682, 49, 26, 20, 10);
+  rect(graphics, 0x9eabb0, 51, 27, 15, 3);
+  rect(graphics, INK, 66, 21, 5, 20);
+  rect(graphics, CORAL, 67, 25, 3, 12);
+
+  poly(graphics, INK, [[15, 15], [45, 12], [54, 19], [55, 40], [47, 48], [17, 48], [10, 40], [10, 23]]);
+  poly(graphics, 0x758894, [[17, 18], [43, 16], [50, 21], [51, 38], [45, 44], [18, 44], [14, 38], [14, 24]]);
+  rect(graphics, 0xaab6b9, 18, 19, 24, 4);
+  rect(graphics, 0x465868, 15, 36, 35, 7);
+  rect(graphics, INK, 20, 25, 27, 12);
+  rect(graphics, 0x311f35, 23, 27, 21, 8);
+  rect(graphics, CORAL, 28, 28, 13, 5);
+  rect(graphics, YELLOW, 35, 29, 6, 3);
+  rect(graphics, CREAM, 16, 21, 4, 4);
+  rect(graphics, CREAM, 44, 38, 4, 4);
+  rect(graphics, INK, 18, 10, 5, 7);
+  rect(graphics, CORAL, 18, 7, 5, 5);
+}
+
+function drawBrute(graphics, frame) {
+  const step = frame === 0 ? 0 : 2;
+
+  // Exhaust pipe and heavy segmented head.
+  rect(graphics, INK, 55, 1, 10, 20);
+  rect(graphics, 0x596b77, 58, 3, 5, 17);
+  rect(graphics, INK, 53, 1, 14, 5);
+  rect(graphics, CORAL, 57, 2, 6, 2);
+  poly(graphics, INK, [[27, 9], [61, 9], [68, 16], [67, 34], [59, 41], [29, 40], [22, 33], [22, 17]]);
+  poly(graphics, 0xd6a84d, [[29, 13], [58, 13], [63, 17], [63, 31], [57, 36], [30, 36], [26, 31], [26, 18]]);
+  rect(graphics, YELLOW, 30, 14, 27, 5);
+  rect(graphics, 0x9b713b, 26, 30, 37, 6);
+  rect(graphics, INK, 29, 21, 32, 10);
+  rect(graphics, CREAM, 33, 23, 9, 5);
+  rect(graphics, CREAM, 48, 23, 9, 5);
+  rect(graphics, CORAL, 38, 24, 4, 4);
+  rect(graphics, CORAL, 49, 24, 4, 4);
+  rect(graphics, INK, 32, 20, 12, 3);
+  rect(graphics, INK, 48, 20, 11, 3);
+  rect(graphics, CREAM, 27, 15, 4, 4);
+  rect(graphics, CREAM, 58, 31, 3, 3);
+
+  // Torso and oversized clamp-like hands.
+  poly(graphics, INK, [[19, 36], [67, 36], [75, 47], [71, 76], [62, 84], [24, 83], [14, 73], [12, 48]]);
+  poly(graphics, 0xb88840, [[22, 40], [63, 40], [70, 48], [67, 72], [59, 79], [26, 79], [19, 71], [17, 49]]);
+  rect(graphics, YELLOW, 23, 42, 39, 7);
+  rect(graphics, 0x70533b, 20, 69, 47, 8);
+  rect(graphics, INK, 28, 50, 32, 23);
+  rect(graphics, 0x3d4d5d, 32, 53, 24, 17);
+  rect(graphics, CORAL, 36, 56, 16, 11);
+  rect(graphics, YELLOW, 39, 57, 10, 7);
+  rect(graphics, CREAM, 42, 58, 5, 4);
+  rect(graphics, INK, 36, 65, 16, 3);
+  rect(graphics, CREAM, 22, 45, 4, 4);
+  rect(graphics, CREAM, 62, 45, 4, 4);
+
+  rect(graphics, INK, 4, 42, 15, 35);
+  rect(graphics, 0x9b713b, 7, 45, 9, 27);
+  rect(graphics, INK, 1, 63, 18, 18);
+  rect(graphics, 0x6c7c86, 4, 65, 12, 11);
+  rect(graphics, CREAM, 5, 66, 4, 4);
+  rect(graphics, INK, 69, 42, 15, 35);
+  rect(graphics, 0x9b713b, 72, 45, 9, 27);
+  rect(graphics, INK, 69, 63, 18, 18);
+  rect(graphics, 0x6c7c86, 72, 65, 12, 11);
+  rect(graphics, CREAM, 78, 66, 4, 4);
+
+  // Hydraulic legs and broad magnetic feet.
+  rect(graphics, INK, 24, 78, 16, 20 + step);
+  rect(graphics, 0x657682, 28, 80, 8, 16 + step);
+  rect(graphics, CREAM, 29, 83, 3, 8);
+  rect(graphics, INK, 49, 78, 16, 22 - step);
+  rect(graphics, 0x657682, 53, 80, 8, 17 - step);
+  rect(graphics, CREAM, 54, 83, 3, 8);
+  rect(graphics, INK, 17 - step, 94, 27, 9);
+  rect(graphics, 0x506070, 20 - step, 95, 21, 5);
+  rect(graphics, INK, 45 + step, 94, 28, 9);
+  rect(graphics, 0x506070, 48 + step, 95, 21, 5);
+  rect(graphics, YELLOW, 20 - step, 96, 6, 3);
+  rect(graphics, YELLOW, 62 + step, 96, 6, 3);
+}
+
+function drawBoss(graphics, frame) {
+  const step = frame === 0 ? 0 : 2;
+
+  // Factory chimney, antenna and armoured head.
+  rect(graphics, INK, 24, 0, 14, 25);
+  rect(graphics, 0x536673, 28, 3, 7, 21);
+  rect(graphics, INK, 21, 1, 20, 6);
+  rect(graphics, 0x82929b, 25, 2, 12, 3);
+  rect(graphics, INK, 76, 3, 5, 17);
+  rect(graphics, CORAL, 73, 0, 11, 7);
+  rect(graphics, YELLOW, 76, 1, 5, 3);
+  poly(graphics, INK, [[35, 9], [78, 9], [87, 17], [87, 37], [78, 46], [36, 45], [28, 37], [28, 18]]);
+  poly(graphics, 0xc38d42, [[38, 13], [75, 13], [82, 18], [82, 34], [75, 41], [38, 41], [33, 35], [33, 20]]);
+  rect(graphics, YELLOW, 39, 14, 35, 6);
+  rect(graphics, 0x8c633b, 33, 34, 48, 7);
+  rect(graphics, INK, 37, 22, 42, 12);
+  rect(graphics, 0x311f35, 40, 24, 36, 8);
+  rect(graphics, MINT, 44, 25, 11, 5);
+  rect(graphics, MINT, 62, 25, 11, 5);
+  rect(graphics, CREAM, 49, 25, 5, 3);
+  rect(graphics, CREAM, 67, 25, 5, 3);
+  rect(graphics, INK, 40, 20, 17, 3);
+  rect(graphics, INK, 61, 20, 16, 3);
+  rect(graphics, CREAM, 34, 16, 4, 4);
+  rect(graphics, CREAM, 77, 35, 4, 4);
+
+  // Broad torso, boiler core and layered metal plating.
+  poly(graphics, INK, [[24, 42], [82, 41], [91, 50], [89, 81], [79, 92], [28, 92], [17, 81], [15, 53]]);
+  poly(graphics, 0x8c693f, [[28, 46], [78, 45], [86, 52], [84, 78], [76, 87], [30, 87], [22, 78], [20, 54]]);
+  rect(graphics, 0xd6a84d, 29, 47, 48, 8);
+  rect(graphics, 0x5e493d, 23, 77, 61, 10);
+  rect(graphics, INK, 34, 55, 43, 29);
+  rect(graphics, 0x3d4d5d, 38, 58, 35, 23);
+  rect(graphics, 0x243347, 42, 61, 27, 17);
+  rect(graphics, CORAL, 45, 64, 21, 12);
+  rect(graphics, YELLOW, 49, 64, 13, 9);
+  rect(graphics, CREAM, 53, 65, 6, 5);
+  rect(graphics, INK, 44, 75, 23, 3);
+  rect(graphics, CREAM, 26, 50, 5, 5);
+  rect(graphics, CREAM, 78, 51, 5, 5);
+  rect(graphics, YELLOW, 28, 80, 10, 5);
+  rect(graphics, YELLOW, 45, 80, 10, 5);
+  rect(graphics, YELLOW, 62, 80, 10, 5);
+  poly(graphics, INK, [[34, 79], [39, 79], [33, 86], [28, 86]]);
+  poly(graphics, INK, [[51, 79], [56, 79], [50, 86], [45, 86]]);
+  poly(graphics, INK, [[68, 79], [73, 79], [67, 86], [62, 86]]);
+
+  // Left claw and right cannon make the boss readable at a glance.
+  rect(graphics, INK, 5, 48, 17, 32);
+  rect(graphics, 0x657682, 8, 51, 11, 25);
+  rect(graphics, CREAM, 9, 53, 4, 7);
+  poly(graphics, INK, [[4, 72], [20, 72], [24, 82], [19, 91], [13, 84], [8, 92], [1, 87]]);
+  poly(graphics, 0x82929b, [[7, 75], [17, 75], [20, 81], [18, 85], [13, 79], [8, 87], [5, 85]]);
+  rect(graphics, INK, 84, 44, 16, 35);
+  rect(graphics, 0x657682, 87, 48, 10, 27);
+  rect(graphics, INK, 91, 37, 20, 25);
+  rect(graphics, 0x526574, 94, 41, 16, 16);
+  rect(graphics, 0x9eabb0, 96, 42, 12, 4);
+  rect(graphics, INK, 105, 34, 7, 31);
+  rect(graphics, CORAL, 107, 39, 4, 20);
+  rect(graphics, YELLOW, 87, 66, 9, 5);
+
+  // Heavy articulated legs. The alternate frame moves the pistons and feet.
+  rect(graphics, INK, 29, 86, 20, 18 + step);
+  rect(graphics, 0x657682, 34, 88, 10, 15 + step);
+  rect(graphics, CREAM, 36, 89, 4, 10);
+  rect(graphics, INK, 61, 86, 20, 20 - step);
+  rect(graphics, 0x657682, 66, 88, 10, 16 - step);
+  rect(graphics, CREAM, 68, 89, 4, 10);
+  rect(graphics, INK, 20 - step, 101, 34, 10);
+  rect(graphics, 0x506070, 24 - step, 102, 26, 5);
+  rect(graphics, INK, 57 + step, 101, 35, 10);
+  rect(graphics, 0x506070, 61 + step, 102, 26, 5);
+  rect(graphics, YELLOW, 25 - step, 103, 8, 3);
+  rect(graphics, YELLOW, 79 + step, 103, 8, 3);
+}
+
+function drawProjectile(graphics) {
+  poly(graphics, INK, [[5, 0], [11, 0], [11, 2], [14, 2], [14, 5], [16, 5], [16, 11], [14, 11], [14, 14], [11, 14], [11, 16], [5, 16], [5, 14], [2, 14], [2, 11], [0, 11], [0, 5], [2, 5], [2, 2], [5, 2]]);
+  rect(graphics, CORAL, 4, 3, 8, 10);
+  rect(graphics, CORAL, 3, 5, 10, 6);
+  rect(graphics, YELLOW, 5, 4, 6, 8);
+  rect(graphics, CREAM, 6, 5, 4, 5);
+  rect(graphics, WHITE, 7, 5, 2, 3);
+}
+
+function ensureEnemyTextures(scene) {
+  if (!scene?.textures || !scene?.make?.graphics) return;
+
+  const jobs = [];
+  for (const [type, config] of Object.entries(ENEMY_CONFIG)) {
+    for (let frame = 0; frame < config.frames; frame += 1) {
+      const key = textureKey(type, frame);
+      if (!scene.textures.exists(key)) jobs.push({ type, frame, key, config });
+    }
+  }
+  if (!scene.textures.exists(PROJECTILE_TEXTURE)) {
+    jobs.push({ type: 'projectile', key: PROJECTILE_TEXTURE, width: 16, height: 16 });
+  }
+  if (!jobs.length) return;
+
+  const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
+  try {
+    for (const job of jobs) {
+      graphics.clear();
+      if (job.type === 'sprout') drawSprout(graphics, job.frame);
+      else if (job.type === 'beetle') drawBeetle(graphics, job.frame);
+      else if (job.type === 'turret') drawTurret(graphics);
+      else if (job.type === 'brute') drawBrute(graphics, job.frame);
+      else if (job.type === 'boss') drawBoss(graphics, job.frame);
+      else drawProjectile(graphics);
+
+      const width = job.config?.width ?? job.width;
+      const height = job.config?.height ?? job.height;
+      graphics.generateTexture(job.key, width, height);
+    }
+  } finally {
+    graphics.destroy();
+  }
+}
+
+function finiteOption(value, fallback, minimum = -Infinity) {
+  return Number.isFinite(value) ? Math.max(minimum, value) : fallback;
+}
+
+function isGrounded(body) {
+  return Boolean(
+    body.blocked.down
+    || body.touching.down
+    || (typeof body.onFloor === 'function' && body.onFloor()),
+  );
+}
+
+/** Shared implementation; use createEnemy() or one of the typed subclasses. */
+export class Enemy extends Phaser.Physics.Arcade.Sprite {
+  constructor(scene, enemyType, x, y, options = {}) {
+    const config = ENEMY_CONFIG[enemyType];
+    if (!config) throw new RangeError(`Unknown enemy type: ${enemyType}`);
+    ensureEnemyTextures(scene);
+    super(scene, x, y, textureKey(enemyType, 0));
+
+    options = options && typeof options === 'object' ? options : {};
+    this.enemyType = enemyType;
+    this.config = config;
+    this.maxHealth = config.health;
+    this.health = this.maxHealth;
+    this.isBoss = enemyType === 'boss';
+    this.scoreValue = config.score;
+    this.isDefeated = false;
+
+    this.spawnX = x;
+    this.patrol = finiteOption(options.patrol, 90, 0);
+    this.speed = finiteOption(options.speed, config.speed, 0);
+    this.facing = Number(options.facing) === 1 ? 1 : -1;
+    this.shootRange = finiteOption(options.shootRange, 500, 0);
+    this.patrolLeft = finiteOption(options.leftBound, this.spawnX - this.patrol);
+    this.patrolRight = finiteOption(options.rightBound, this.spawnX + this.patrol);
+    if (this.patrolLeft > this.patrolRight) {
+      [this.patrolLeft, this.patrolRight] = [this.patrolRight, this.patrolLeft];
+    }
+
+    this._textureKeys = Array.from(
+      { length: config.frames },
+      (_, frame) => textureKey(enemyType, frame),
+    );
+    this._animationFrame = 0;
+    this._animationTime = 0;
+    this._edgeCheckTime = 0;
+    this._hitFlashTime = 0;
+    this._attackTime = finiteOption(options.initialShotDelay, config.initialCooldown, 0);
+    this._telegraphTime = 0;
+    this._jumpTime = finiteOption(options.initialJumpDelay, 1650, 0);
+    this._longJumpPause = false;
+    this._deathTween = null;
+    this.healthBar = null;
+
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+    this.setOrigin(0.5, 1);
+    this.setDepth(DEPTH.enemy);
+    this.setFlipX(this.facing < 0);
+
+    this.body.setSize(config.bodyWidth, config.bodyHeight);
+    this.body.setOffset(
+      (config.width - config.bodyWidth) / 2,
+      config.height - config.bodyHeight,
+    );
+    this.body.reset(x, y);
+    this.body.setMaxVelocity(500, 900);
+    this.body.enable = true;
+    if (config.stationary) this.body.setImmovable(true);
+    this.setVelocityX(this.facing * this.speed);
+
+    if (this.maxHealth >= 6) this._createHealthBar();
+
+    // Graphics are separate Game Objects, so explicitly bind their lifetime.
+    this.once('destroy', this._cleanupResources, this);
+    scene.events?.once?.(SCENE_SHUTDOWN, this._cleanupResources, this);
+    this._updateHealthBar();
+  }
+
+  /** Turn around without changing patrol bounds or movement speed. */
+  setFacing(direction) {
+    const next = direction < 0 ? -1 : 1;
+    if (next !== this.facing) {
+      this.facing = next;
+      this._edgeCheckTime = 0;
+    }
+    this.setFlipX(this.facing < 0);
+    return this;
+  }
+
+  /**
+   * Applies damage and returns true only for the hit that defeats this enemy.
+   * Repeated hits during the death tween cannot award a second defeat.
+   */
+  takeDamage(amount = 1) {
+    if (this.isDefeated || !Number.isFinite(amount) || amount <= 0) return false;
+
+    this.health = Math.max(0, this.health - amount);
+    this._updateHealthBar();
+
+    if (this.health <= 0) {
+      this._defeat();
+      return true;
+    }
+
+    this._hitFlashTime = 95;
+    this.clearTint();
+    this.setTintFill(WHITE);
+    this.scene?.audio?.play?.('enemyHit');
+    return false;
+  }
+
+  preUpdate(time, delta) {
+    super.preUpdate(time, delta);
+    if (!this.body || this.isDefeated) return;
+
+    const dt = Number.isFinite(delta) ? Phaser.Math.Clamp(delta, 0, 100) : 16.67;
+    if (!this.active || !this.body.enable) {
+      this._updateHealthBar();
+      return;
+    }
+
+    // State tints are rebuilt each frame; a white damage flash has priority.
+    this.clearTint();
+    this._hitFlashTime = Math.max(0, this._hitFlashTime - dt);
+
+    if (this.enemyType === 'turret') this._updateTurret(dt);
+    else if (this.isBoss) this._updateBoss(dt);
+    else this._updateWalking(dt);
+
+    if (this._hitFlashTime > 0) this.setTintFill(WHITE);
+    this._updateHealthBar();
+  }
+
+  _updateWalking(dt) {
+    const body = this.body;
+    const grounded = isGrounded(body);
+    let shouldTurn = false;
+
+    if (this.speed > 0) {
+      if (this.facing < 0 && this.x <= this.patrolLeft) shouldTurn = true;
+      else if (this.facing > 0 && this.x >= this.patrolRight) shouldTurn = true;
+
+      const wallAhead = this.facing < 0
+        ? body.blocked.left || body.touching.left
+        : body.blocked.right || body.touching.right;
+      if (wallAhead) shouldTurn = true;
+
+      // Probe just in front of the leading foot. This catches real platform
+      // edges as well as the explicit patrol limits above.
+      if (grounded && !shouldTurn) {
+        this._edgeCheckTime -= dt;
+        if (this._edgeCheckTime <= 0) {
+          this._edgeCheckTime = 65;
+          shouldTurn = !this._hasGroundAhead();
+        }
+      } else if (!grounded) {
+        this._edgeCheckTime = 0;
+      }
+    }
+
+    if (shouldTurn) {
+      this.setFacing(-this.facing);
+      // Do not immediately reverse again while the leading foot is still at
+      // the exact boundary. The next probe happens after moving inward.
+      this._edgeCheckTime = 80;
+    }
+
+    this.setVelocityX(this.facing * this.speed);
+    this._animateWalk(dt, grounded);
+    return grounded;
+  }
+
+  _hasGroundAhead() {
+    const physics = this.scene?.physics;
+    if (!physics || typeof physics.overlapRect !== 'function') return true;
+
+    const body = this.body;
+    const probeX = this.facing < 0 ? body.left - 4 : body.right + 4;
+    const probeY = body.bottom + 4;
+    const bounds = physics.world?.bounds;
+
+    // Arcade world bounds are solid but are not returned by overlapRect().
+    if (
+      bounds
+      && body.bottom >= bounds.bottom - 3
+      && probeX >= bounds.left
+      && probeX <= bounds.right
+    ) {
+      return true;
+    }
+
+    let bodies;
+    try {
+      bodies = physics.overlapRect(probeX, probeY, 7, 10, true, true);
+    } catch {
+      // A scene in the middle of shutdown should never break preUpdate().
+      return true;
+    }
+    if (!Array.isArray(bodies)) return true;
+
+    const staticBody = Phaser.Physics.Arcade.STATIC_BODY;
+    return bodies.some((candidate) => (
+      candidate
+      && candidate !== body
+      && candidate.enable !== false
+      && candidate.checkCollision?.none !== true
+      && (candidate.physicsType === staticBody || candidate.immovable || candidate.moves === false)
+    ));
+  }
+
+  _animateWalk(dt, grounded) {
+    if (this._textureKeys.length < 2 || this.speed <= 0 || !grounded) {
+      this._animationTime = 0;
+      return;
+    }
+
+    this._animationTime += dt;
+    if (this._animationTime < this.config.animationMs) return;
+    this._animationTime %= this.config.animationMs;
+    this._animationFrame = (this._animationFrame + 1) % this._textureKeys.length;
+    this.setTexture(this._textureKeys[this._animationFrame]);
+    this.setFlipX(this.facing < 0);
+  }
+
+  _updateTurret(dt) {
+    this.setVelocityX(0);
+    const target = this._getPlayerTarget();
+    if (target && Math.abs(target.x - this.x) > 5) {
+      this.setFacing(target.x < this.x ? -1 : 1);
+    }
+
+    this._attackTime -= dt;
+    if (this._attackTime > 0) return;
+
+    if (target && this._shootAtPlayer(target)) {
+      this._attackTime = this.config.cooldown;
+    } else {
+      // If no group/player is available, wait briefly rather than attempting
+      // to acquire a projectile every single frame.
+      this._attackTime = 200;
+    }
+  }
+
+  _updateBoss(dt) {
+    if (this._telegraphTime > 0) {
+      this.setVelocityX(0);
+      this._telegraphTime = Math.max(0, this._telegraphTime - dt);
+      const elapsed = this.config.telegraphMs - this._telegraphTime;
+      const progress = elapsed / this.config.telegraphMs;
+      const pulse = 1 + Math.sin(progress * Math.PI * 6) * 0.045;
+      this.setScale(pulse);
+      this.setTint(progress > 0.65 ? CREAM : YELLOW);
+
+      if (this._telegraphTime <= 0) {
+        this.setScale(1);
+        this.clearTint();
+        this._shootAtPlayer();
+        this._attackTime = this.config.cooldown;
+        this._jumpTime = Math.max(this._jumpTime, 450);
+      }
+      return;
+    }
+
+    this.setScale(1);
+    const target = this._getPlayerTarget();
+    this._attackTime -= dt;
+
+    if (this._attackTime <= 0 && target) {
+      if (Math.abs(target.x - this.x) > 5) {
+        this.setFacing(target.x < this.x ? -1 : 1);
+      }
+      this._telegraphTime = this.config.telegraphMs;
+      this.setVelocityX(0);
+      this.setTint(YELLOW);
+      this.setScale(1.04);
+      return;
+    }
+    if (this._attackTime <= 0) this._attackTime = 200;
+
+    this._jumpTime -= dt;
+    const grounded = this._updateWalking(dt);
+    if (this._jumpTime > 0) return;
+
+    if (grounded) {
+      this.setVelocityY(-this.config.jumpSpeed);
+      this._longJumpPause = !this._longJumpPause;
+      this._jumpTime = this._longJumpPause ? 3250 : 2500;
+    } else {
+      // Wait for a landing instead of repeatedly trying to jump in mid-air.
+      this._jumpTime = 120;
+    }
+  }
+
+  _getPlayerTarget() {
+    const player = this.scene?.player;
+    if (!player || player.active === false || player.isDefeated) return null;
+    if (!Number.isFinite(player.x) || !Number.isFinite(player.y)) return null;
+
+    const bodyCenterY = player.body?.center?.y;
+    const target = {
+      x: player.x,
+      y: Number.isFinite(bodyCenterY) ? bodyCenterY : player.y,
+    };
+    target.distance = Math.hypot(target.x - this.x, target.y - this.y);
+    return target.distance <= this.shootRange ? target : null;
+  }
+
+  _shootAtPlayer(existingTarget = null) {
+    const target = existingTarget || this._getPlayerTarget();
+    const projectiles = this.scene?.enemyProjectiles;
+    if (!target || !projectiles || typeof projectiles.get !== 'function') return false;
+
+    const direction = target.x < this.x ? -1 : 1;
+    const muzzleDistance = this.isBoss ? 58 : 38;
+    const startX = this.x + direction * muzzleDistance;
+    const startY = this.y + this.config.muzzleY;
+    const projectile = projectiles.get(startX, startY, PROJECTILE_TEXTURE);
+    if (!projectile) return false;
+
+    projectile.setActive(true);
+    projectile.setVisible(true);
+    projectile.setPosition(startX, startY);
+    projectile.setAlpha(1);
+    projectile.setScale(1);
+    projectile.clearTint();
+    projectile.setDepth(DEPTH.projectile);
+    projectile.enableBody(true, startX, startY, true, true);
+    projectile.body.setAllowGravity(false);
+
+    let dx = target.x - startX;
+    let dy = target.y - startY;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 0.001) {
+      dx = this.facing;
+      dy = 0;
+    } else {
+      dx /= distance;
+      dy /= distance;
+    }
+
+    const speed = this.config.projectileSpeed;
+    projectile.setVelocity(dx * speed, dy * speed);
+    projectile.setRotation(Math.atan2(dy, dx));
+    projectile.spawnedAt = this.scene.time.now;
+    // Lifespan/off-screen cleanup intentionally belongs to BaseLevel's group.
+    this.scene?.audio?.play?.('enemyShoot');
+    return true;
+  }
+
+  _defeat() {
+    this.isDefeated = true;
+    this.health = 0;
+    this._telegraphTime = 0;
+    this.setVelocity(0, 0);
+    this.body.enable = false;
+    this.clearTint();
+    this.setTint(this.isBoss ? YELLOW : CREAM);
+    this.setScale(1);
+    this._destroyHealthBar();
+    this.scene?.audio?.play?.('enemyDown');
+
+    const duration = this.isBoss ? 650 : 390;
+    if (!this.scene?.tweens?.add) {
+      this.destroy();
+      return;
+    }
+
+    this._deathTween = this.scene.tweens.add({
+      targets: this,
+      alpha: 0,
+      angle: this.facing * 22,
+      y: this.y - (this.isBoss ? 36 : 25),
+      scaleX: 1.22,
+      scaleY: 0.58,
+      duration,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        this._deathTween = null;
+        if (this.scene) this.destroy();
+      },
+    });
+  }
+
+  _createHealthBar() {
+    if (!this.scene?.add?.graphics) return;
+    this.healthBar = this.scene.add.graphics();
+    this.healthBar.setDepth(DEPTH.enemy + 1);
+  }
+
+  _updateHealthBar() {
+    const bar = this.healthBar;
+    if (!bar) return;
+    if (this.isDefeated || !this.active || !this.visible) {
+      bar.setVisible(false);
+      return;
+    }
+
+    bar.setVisible(true);
+    const width = this.isBoss ? 88 : 64;
+    const height = 6;
+    const x = Math.round(this.x - width / 2);
+    const y = Math.round(this.y - this.displayHeight / 2 - 14);
+    const ratio = this.maxHealth > 0 ? Phaser.Math.Clamp(this.health / this.maxHealth, 0, 1) : 0;
+
+    bar.clear();
+    bar.fillStyle(INK, 0.9);
+    bar.fillRect(x - 2, y - 2, width + 4, height + 4);
+    bar.fillStyle(CREAM, 0.95);
+    bar.fillRect(x - 1, y - 1, width + 2, height + 2);
+    bar.fillStyle(INK, 1);
+    bar.fillRect(x, y, width, height);
+    bar.fillStyle(ratio > 0.34 ? MINT : CORAL, 1);
+    bar.fillRect(x, y, Math.ceil(width * ratio), height);
+  }
+
+  _destroyHealthBar() {
+    if (!this.healthBar) return;
+    this.healthBar.destroy();
+    this.healthBar = null;
+  }
+
+  _cleanupResources() {
+    this._destroyHealthBar();
+    if (this._deathTween) {
+      this._deathTween.stop();
+      this._deathTween = null;
+    }
+    this.scene?.events?.off?.(SCENE_SHUTDOWN, this._cleanupResources, this);
+  }
+}
+
+export class SproutEnemy extends Enemy {
+  constructor(scene, x, y, options = {}) {
+    super(scene, 'sprout', x, y, options);
+  }
+}
+
+export class BeetleEnemy extends Enemy {
+  constructor(scene, x, y, options = {}) {
+    super(scene, 'beetle', x, y, options);
+  }
+}
+
+export class TurretEnemy extends Enemy {
+  constructor(scene, x, y, options = {}) {
+    super(scene, 'turret', x, y, options);
+  }
+}
+
+export class BruteEnemy extends Enemy {
+  constructor(scene, x, y, options = {}) {
+    super(scene, 'brute', x, y, options);
+  }
+}
+
+export class BossEnemy extends Enemy {
+  constructor(scene, x, y, options = {}) {
+    super(scene, 'boss', x, y, options);
+  }
+}
+
+const ENEMY_CLASSES = Object.freeze({
+  sprout: SproutEnemy,
+  beetle: BeetleEnemy,
+  turret: TurretEnemy,
+  brute: BruteEnemy,
+  boss: BossEnemy,
+});
+
+/** Create a fully textured, physics-enabled enemy of the requested type. */
+export function createEnemy(scene, type, x, y, options = {}) {
+  const normalizedType = typeof type === 'string' ? type.toLowerCase() : type;
+  const EnemyClass = ENEMY_CLASSES[normalizedType];
+  if (!EnemyClass) {
+    throw new RangeError(`Unknown enemy type "${type}". Expected sprout, beetle, turret, brute, or boss.`);
+  }
+  return new EnemyClass(scene, x, y, options);
+}

@@ -1,0 +1,25 @@
+{
+  "name": "claudias-ajalvir-adventure",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A friendly, original pixel-art arcade adventure through Ajalvir.",
+  "scripts": {
+    "prepare:art": "python3 scripts/prepare_art.py",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "preview": "docker compose up --build",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "playwright test",
+    "test:all": "npm run test && npm run build && docker compose up -d && playwright test",
+    "compose:up": "npm run build && docker compose up -d --build",
+    "compose:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "esbuild": "^0.25.12"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

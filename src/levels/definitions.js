@@ -1,0 +1,94 @@
+/**
+ * Declarative level data. Coordinates use a 960x540 logical canvas; `y` is the
+ * top of a platform. Ground segments leave real pits rather than painted gaps.
+ */
+const countrysideGround = [
+  [0, 1550], [1740, 1680], [3610, 1620], [5480, 1820],
+];
+
+export const COUNTRYSIDE = {
+  id: 'countryside', theme: 'countryside', width: 7300, killY: 620,
+  spawn: { x: 130, y: 448 }, goal: { x: 7110, y: 353 },
+  ground: countrysideGround.map(([x, width]) => ({ x, y: 450, width, height: 100, kind: 'earth' })),
+  platforms: [
+    { x: 510, y: 350, width: 220, height: 28 }, { x: 790, y: 278, width: 180, height: 28 },
+    { x: 1390, y: 338, width: 145, height: 26 }, { x: 1580, y: 358, width: 130, height: 25 },
+    { x: 1820, y: 335, width: 260, height: 28 }, { x: 2200, y: 285, width: 190, height: 28 },
+    { x: 2960, y: 340, width: 240, height: 28 }, { x: 3370, y: 300, width: 170, height: 28 },
+    { x: 3500, y: 355, width: 150, height: 26 }, { x: 3810, y: 340, width: 230, height: 28 },
+    { x: 4590, y: 305, width: 220, height: 28 }, { x: 5100, y: 350, width: 180, height: 28 },
+    { x: 5310, y: 360, width: 130, height: 26 }, { x: 5690, y: 320, width: 230, height: 28 },
+    { x: 6220, y: 275, width: 180, height: 28 },
+  ],
+  obstacles: [
+    { x: 2470, y: 330, width: 250, height: 42, kind: 'low' },
+    { x: 4840, y: 330, width: 230, height: 42, kind: 'low' },
+  ],
+  movingPlatforms: [
+    { x: 3250, y: 350, width: 130, height: 24, axis: 'y', distance: 65, period: 2600 },
+    { x: 5460, y: 330, width: 120, height: 24, axis: 'x', distance: 70, period: 2500 },
+  ],
+  checkpoints: [
+    { x: 130, y: 448 }, { x: 1930, y: 448 }, { x: 3910, y: 448 }, { x: 5630, y: 448 },
+  ],
+  enemies: [
+    ['sprout', 900, 440], ['sprout', 1270, 440], ['beetle', 2010, 440],
+    ['sprout', 2310, 275], ['turret', 2790, 440], ['beetle', 3200, 440],
+    ['sprout', 3970, 440], ['sprout', 4230, 440], ['turret', 4510, 440],
+    ['brute', 5180, 440], ['beetle', 5800, 440], ['sprout', 6110, 440],
+    ['turret', 6550, 440], ['brute', 6810, 440],
+  ],
+  collectibles: [
+    [350, 395], [570, 300], [650, 300], [840, 230], [910, 230], [1460, 285],
+    [1610, 310], [1880, 285], [1970, 285], [2260, 235], [2510, 405], [2600, 405],
+    [3050, 290], [3270, 285], [3440, 250], [3570, 305], [3880, 290], [3970, 290],
+    [4680, 255], [4760, 255], [4910, 405], [5140, 300], [5370, 310], [5740, 270],
+    [5850, 270], [6280, 225], [6370, 225], [6940, 395],
+  ],
+};
+
+export const FACTORY = {
+  id: 'factory', theme: 'factory', width: 7600, killY: 620,
+  spawn: { x: 130, y: 448 }, goal: { x: 7420, y: 353 },
+  ground: [[0, 1260], [1450, 1420], [3070, 1560], [4850, 2750]].map(([x, width]) => ({ x, y: 450, width, height: 100, kind: 'metal' })),
+  platforms: [
+    { x: 450, y: 330, width: 230, height: 28, kind: 'metal' }, { x: 850, y: 265, width: 190, height: 28, kind: 'metal' },
+    { x: 1190, y: 345, width: 140, height: 26, kind: 'metal' }, { x: 1370, y: 310, width: 130, height: 26, kind: 'metal' },
+    { x: 1750, y: 335, width: 240, height: 28, kind: 'metal' }, { x: 2250, y: 280, width: 230, height: 28, kind: 'metal' },
+    { x: 2780, y: 350, width: 130, height: 26, kind: 'metal' }, { x: 2940, y: 295, width: 140, height: 26, kind: 'metal' },
+    { x: 3290, y: 335, width: 250, height: 28, kind: 'metal' }, { x: 3880, y: 270, width: 220, height: 28, kind: 'metal' },
+    { x: 4520, y: 350, width: 140, height: 26, kind: 'metal' }, { x: 4730, y: 295, width: 150, height: 26, kind: 'metal' },
+    { x: 5110, y: 335, width: 250, height: 28, kind: 'metal' }, { x: 5680, y: 275, width: 200, height: 28, kind: 'metal' },
+    { x: 6320, y: 335, width: 220, height: 28, kind: 'metal' },
+  ],
+  obstacles: [
+    { x: 2000, y: 330, width: 220, height: 42, kind: 'pipe' },
+    { x: 5410, y: 330, width: 250, height: 42, kind: 'pipe' },
+  ],
+  movingPlatforms: [
+    { x: 2600, y: 330, width: 125, height: 24, axis: 'y', distance: 80, period: 2800, kind: 'metal' },
+    { x: 4650, y: 335, width: 125, height: 24, axis: 'x', distance: 75, period: 2400, kind: 'metal' },
+  ],
+  conveyors: [
+    { x: 1500, y: 426, width: 300, height: 24, direction: 1 },
+    { x: 3630, y: 426, width: 300, height: 24, direction: -1 },
+  ],
+  steamVents: [3370, 5580, 6500],
+  cogs: [4300, 6100],
+  checkpoints: [
+    { x: 130, y: 448 }, { x: 1570, y: 448 }, { x: 3220, y: 448 }, { x: 4960, y: 448 }, { x: 6630, y: 448 },
+  ],
+  enemies: [
+    ['beetle', 760, 440], ['turret', 1120, 440], ['sprout', 1630, 440],
+    ['brute', 2390, 270], ['turret', 2710, 440], ['beetle', 3260, 440],
+    ['brute', 3730, 440], ['turret', 4200, 440], ['beetle', 5080, 440],
+    ['brute', 5800, 440], ['turret', 6170, 440], ['boss', 7040, 440, { patrol: 180 }],
+  ],
+  collectibles: [
+    [300, 395], [510, 280], [610, 280], [900, 215], [970, 215], [1240, 295],
+    [1430, 260], [1810, 285], [1900, 285], [2070, 405], [2310, 230], [2400, 230],
+    [2640, 260], [3000, 245], [3360, 285], [3450, 285], [3950, 220], [4040, 220],
+    [4570, 300], [4780, 245], [5170, 285], [5260, 285], [5490, 405], [5740, 225],
+    [5820, 225], [6370, 285], [6460, 285], [6810, 395], [7280, 395],
+  ],
+};

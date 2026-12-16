@@ -1,0 +1,168 @@
+import { test, expect } from '@playwright/test';
+
+async function start(page, level = 'CountrysideScene') {
+  await page.goto('/');
+  await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
+  await page.evaluate((key) => game.scene.getScene('MenuScene').startLevel(key === 'FactoryScene' ? 'factory' : 'countryside'), level);
+  await page.waitForFunction((key) => game.scene.isActive(key) && game.scene.getScene(key).player.body.blocked.down, level);
+}
+
+async function trackPlayer(page, level) {
+  await page.evaluate((key) => {
+    const scene = game.scene.getScene(key);
+    scene.collisionSamples = [];
+    scene.events.on('postupdate', () => {
+      const player = scene.player;
+      scene.collisionSamples.push({ x: player.x, y: player.y, bottom: player.body.bottom, health: scene.health, velocityY: player.body.velocity.y });
+    });
+  }, level);
+}
+
+test('crouch resizing keeps Claudia anchored on a solid elevated platform', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const player = game.scene.getScene('CountrysideScene').player;
+    player.respawn(600, 350);
+  });
+  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
+  await trackPlayer(page, 'CountrysideScene');
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.down('ArrowDown');
+    await page.waitForTimeout(120);
+    await page.keyboard.up('ArrowDown');
+    await page.waitForTimeout(120);
+  }
+  const samples = await page.evaluate(() => game.scene.getScene('CountrysideScene').collisionSamples);
+  expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(350.5);
+  expect(Math.min(...samples.map((s) => s.health))).toBe(5);
+});
+
+test('walking while crouched under a tunnel keeps the body below the ceiling and above ground', async ({ page }) => {
+  test.setTimeout(50000);
+  await start(page);
+  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.respawn(2420, 450));
+  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
+  await page.keyboard.down('ArrowDown');
+  await page.keyboard.down('ArrowRight');
+  try {
+    await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.x > 2520, null, { timeout: 12000 });
+    await page.keyboard.up('ArrowDown');
+    await page.waitForTimeout(250);
+    const state = await page.evaluate(() => {
+      const p = game.scene.getScene('CountrysideScene').player;
+      return { crouched: p.crouched, bottom: p.body.bottom, height: p.body.height };
+    });
+    expect(state.crouched).toBe(true);
+    expect(state.height).toBe(62);
+    expect(state.bottom).toBeLessThanOrEqual(450.5);
+    await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.x > 2750, null, { timeout: 15000 });
+    await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(false);
+  } finally {
+    await page.keyboard.up('ArrowDown');
+    await page.keyboard.up('ArrowRight');
+  }
+});
+
+test('changing pose while standing on a moving platform preserves the landing', async ({ page }) => {
+  test.setTimeout(40000);
+  await start(page);
+  await page.evaluate(() => {
+    const s = game.scene.getScene('CountrysideScene');
+    const platform = s.movingPlatforms[0];
+    // Fix the platform briefly to make the landing and resize deterministic.
+    platform.moving = { ...platform.moving, distance: 0 };
+    platform.body.setVelocity(0, 0);
+    s.player.respawn(platform.x + platform.width / 2, platform.y - 4);
+  });
+  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.touching.down || game.scene.getScene('CountrysideScene').player.body.blocked.down);
+  await page.keyboard.down('ArrowDown');
+  await page.waitForTimeout(200);
+  await page.keyboard.up('ArrowDown');
+  await page.waitForTimeout(250);
+  const state = await page.evaluate(() => {
+    const s = game.scene.getScene('CountrysideScene');
+    return { bottom: s.player.body.bottom, platformTop: s.movingPlatforms[0].body.top, health: s.health };
+  });
+  expect(Math.abs(state.bottom - state.platformTop)).toBeLessThan(1);
+  expect(state.health).toBe(5);
+});
+
+test('moving platform stays within its intended path without extreme velocities', async ({ page }) => {
+  await start(page);
+  const positions = await page.evaluate(async () => {
+    const scene = game.scene.getScene('CountrysideScene');
+    const platform = scene.movingPlatforms[0];
+    const readings = [];
+    await new Promise((resolve) => {
+      const sample = () => {
+        readings.push({ y: platform.y, velocity: platform.body.velocity.y });
+        if (readings.length >= 20) {
+          scene.events.off('postupdate', sample);
+          resolve();
+        }
+      };
+      scene.events.on('postupdate', sample);
+    });
+    return { readings, startY: platform.startY, distance: platform.moving.distance, period: platform.moving.period };
+  });
+  const peak = 2 * Math.PI * positions.distance * 1000 / positions.period;
+  expect(Math.max(...positions.readings.map((reading) => Math.abs(reading.velocity)))).toBeLessThanOrEqual(peak + 0.1);
+  expect(Math.max(...positions.readings.map((reading) => Math.abs(reading.y - positions.startY)))).toBeLessThanOrEqual(positions.distance + 5);
+});
+
+test('touch crouch and jump do not push Claudia below solid ground', async ({ browser }) => {
+  test.setTimeout(40000);
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  try {
+    await page.goto('/?touch=1');
+    await page.waitForFunction(() => game.scene.isActive('MenuScene'));
+    const box = await page.locator('canvas').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * (382 / 540));
+    await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
+    await trackPlayer(page, 'CountrysideScene');
+    const cdp = await context.newCDPSession(page);
+    for (const input of ['crouch', 'jump', 'crouch']) {
+      const bounds = await page.locator(`[data-input="${input}"]`).boundingBox();
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2, id: 1 }] });
+      await page.waitForTimeout(200);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(850);
+    }
+    const samples = await page.evaluate(() => game.scene.getScene('CountrysideScene').collisionSamples);
+    expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(450.5);
+    expect(Math.min(...samples.map((s) => s.health))).toBe(5);
+  } finally {
+    await context.close();
+  }
+});
+
+for (const level of ['CountrysideScene', 'FactoryScene']) {
+  test(`${level}: repeated crouch, jump and run stay above solid ground`, async ({ page }) => {
+    test.setTimeout(45000);
+    await start(page, level);
+    await trackPlayer(page, level);
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.down('ArrowDown');
+      await page.waitForTimeout(180);
+      await page.keyboard.up('ArrowDown');
+      await page.waitForTimeout(180);
+      await page.keyboard.down('Space');
+      await page.waitForTimeout(160);
+      await page.keyboard.up('Space');
+      await page.waitForFunction((key) => {
+        const body = game.scene.getScene(key).player.body;
+        return body.blocked.down && Math.abs(body.velocity.y) < 1;
+      }, level, { timeout: 8000 });
+    }
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(500);
+    await page.keyboard.up('ArrowRight');
+    await page.waitForTimeout(400);
+    const samples = await page.evaluate((key) => game.scene.getScene(key).collisionSamples, level);
+    expect(samples.length).toBeGreaterThan(10);
+    expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(450.5);
+    expect(Math.max(...samples.map((s) => s.y))).toBeLessThanOrEqual(450.5);
+    expect(Math.min(...samples.map((s) => s.health))).toBe(5);
+  });
+}

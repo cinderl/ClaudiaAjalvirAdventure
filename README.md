@@ -1,0 +1,45 @@
+# Claudia's Ajalvir Adventure
+
+An original, friendly side-scrolling arcade platformer built with Phaser 3. Explore the countryside and a secret factory as Claudia, collect stars, and take on colourful original enemies. Both levels are available immediately; checkpoints and unlimited retries keep the adventure approachable.
+
+## Play
+
+Requirements: Docker with Compose; for rebuilding, Node.js 20+, Python 3 and Pillow (`python3 -m pip install Pillow`).
+
+```sh
+npm install
+npm run build
+docker compose up -d
+```
+
+Open **http://localhost:3344**. Stop the server with `docker compose down`. Compose serves `dist/` read-only using Nginx, so rebuild after changing source. Alternatively, `npm run compose:up` builds and starts the server.
+
+The build writes the complete playable `index.html` and an identical `dist/index.html`. Claudia's frames, game code, styles, generated art and sounds need no separate runtime files. Phaser **3.90.0** is loaded from a CDN: an internet connection is required. If the CDN is blocked, the page displays an explanation rather than a blank screen. Do not open the source modules directly in a browser; build first.
+
+## Controls
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Move | Left / Right | Arrow buttons |
+| Jump | Up / Space | ↑ |
+| Crouch | Down | ▼ |
+| Shoot | Z / X | ★ |
+| Pause | Escape | Pause button in HUD |
+
+Hold jump briefly for a lower jump. Use the sound button to mute; browsers start audio only after a user gesture. Touch controls appear on touch devices; add `?touch=1` to force them for testing. Add `?debug=1` to display Arcade Physics bodies. Landscape orientation is recommended on phones.
+
+Choose either level on the title screen, or use Continue to return to the most recently selected level and its saved checkpoint. Health is restored on retry. The game stores progress, best scores, checkpoints and mute preference in local storage where available; blocked storage falls back to the current session. Score and collected stars are session-only and reset when starting from the menu or reloading.
+
+## Development and tests
+
+```sh
+npm test                         # pure logic and level validation
+npx playwright install chromium # once, for browser tests
+npm run build
+docker compose up -d
+npm run test:e2e                 # tests the Nginx-served release on port 3344
+```
+
+`npm run prepare:art` regenerates Claudia's embedded frames from `claudiapixelart.jpg`. The normal build runs it automatically. The intro also embeds `church.jpg` and `trees.jpg` at build time; none of these images are fetched at runtime. The playable world, effects and audio are generated in code.
+
+See [architecture](docs/architecture.md), [physics](docs/physics.md), [adding levels](docs/levels.md), [art and audio](docs/art-and-audio.md), and [testing](docs/testing.md).

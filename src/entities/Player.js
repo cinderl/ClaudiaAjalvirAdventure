@@ -1,0 +1,215 @@
+import { DEPTH, PLAYER_PHYSICS as P } from '../core/constants.js';
+import { canUseBufferedJump, horizontalVelocity } from '../core/math.js';
+
+/** Claudia's movement, combat presentation and collision-body state machine. */
+export class Player extends Phaser.Physics.Arcade.Sprite {
+  constructor(scene, x, y) {
+    super(scene, x, y, 'claudia-body');
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+    this.setOrigin(0.5, 1).setDepth(DEPTH.player).setVisible(false);
+    this.setCollideWorldBounds(true);
+    this.body.setMaxVelocity(P.runSpeed, P.maxFallSpeed);
+    this.controls = scene.controls;
+    this.facing = 1;
+    this.crouched = false;
+    this.grounded = false;
+    this.lastGroundedAt = -10000;
+    this.bufferedJumpAt = -10000;
+    this.shootReadyAt = 0;
+    this.shootUntil = 0;
+    this.invulnerableUntil = 0;
+    this.hurtUntil = 0;
+    this.dead = false;
+    this.runFrame = 0;
+    this.nextRunFrameAt = 0;
+    this.visual = scene.add.image(x, y, 'claudia-idle').setOrigin(0.5, 1).setDepth(DEPTH.player);
+    this.weapon = scene.add.image(x, y, 'star-popper').setDepth(DEPTH.player + 1).setVisible(false);
+    this.setPose('idle');
+    this.body.setAllowGravity(true);
+    this.body.setSize(P.standingWidth, P.standingHeight, false).setOffset(0, 0);
+    this.body.reset(x, y);
+    // Arcade synchronizes the anchor in POST_UPDATE; update artwork afterwards.
+    this.syncVisual = () => {
+      this.visual?.setPosition(this.x, this.y);
+      if (this.weapon?.visible) {
+        this.weapon.setPosition(this.x + this.facing * 33, this.y - (this.crouched ? P.crouchHeight : P.standingHeight) + (this.crouched ? 26 : 51));
+      }
+    };
+    scene.events.on('postupdate', this.syncVisual);
+    scene.events.once('shutdown', () => scene.events.off('postupdate', this.syncVisual));
+  }
+
+  /** Pose changes only affect the artwork, never the physics anchor. */
+  setPose(name) {
+    const key = `claudia-${name}`;
+    if (this.visual.texture.key !== key) this.visual.setTexture(key);
+    const displayHeight = name === 'crouch' ? 79 : name.startsWith('run') ? 119 : 124;
+    this.visual.setScale(displayHeight / this.visual.height);
+  }
+
+  /** Resize around the feet without treating the resize as physical movement. */
+  applyBodySize(height) {
+    const body = this.body;
+    const shift = body.height - height;
+    body.setSize(P.standingWidth, height, false);
+    body.setOffset(0, P.standingHeight - height);
+    body.position.y += shift;
+    body.prev.y += shift;
+    body.prevFrame.y += shift;
+    body.updateCenter();
+  }
+
+  update(time, delta) {
+    if (!this.active || this.dead) return;
+    const dt = Math.min(delta, 50) / 1000;
+    this.grounded = this.body.blocked.down || this.body.touching.down;
+    if (this.grounded) this.lastGroundedAt = time;
+    this.controls.update();
+    if (this.controls.consumeJump()) this.bufferedJumpAt = time;
+    if (this.controls.consumeJumpRelease() && this.body.velocity.y < -P.jumpCutVelocity) {
+      this.setVelocityY(-P.jumpCutVelocity);
+    }
+
+    const wantsCrouch = this.controls.crouch && this.grounded;
+    if (wantsCrouch && !this.crouched) this.setCrouched(true);
+    if (!this.controls.crouch && this.crouched && this.canStand()) this.setCrouched(false);
+
+    const direction = Number(this.controls.right) - Number(this.controls.left);
+    const acceleration = this.grounded ? P.groundAcceleration : P.airAcceleration;
+    const drag = this.grounded ? P.groundDrag : P.airDrag;
+    const speed = this.crouched ? P.runSpeed * 0.55 : P.runSpeed;
+    this.setVelocityX(horizontalVelocity(this.body.velocity.x, direction, acceleration, drag, speed, dt));
+    if (direction && time >= this.hurtUntil) this.facing = direction;
+
+    if (canUseBufferedJump(this.bufferedJumpAt, this.lastGroundedAt, time, P.jumpBufferMs, P.coyoteMs)) {
+      if (!this.crouched || this.canStand()) {
+        this.setCrouched(false);
+        this.setVelocityY(-P.jumpVelocity);
+        this.grounded = false;
+        this.lastGroundedAt = -10000;
+        this.bufferedJumpAt = -10000;
+        this.scene.audio?.play('jump');
+        this.scene.effects?.dust(this.x, this.body.bottom);
+      }
+    }
+
+    if (this.controls.shoot && time >= this.shootReadyAt && time >= this.hurtUntil) this.shoot(time);
+    this.updateAnimation(time);
+    this.updateWeapon(time);
+    this.visual.setFlipX(this.facing < 0);
+    this.visual.setAlpha(time < this.invulnerableUntil && Math.floor(time / 80) % 2 ? 0.35 : 1);
+    this.visual.clearTint();
+    if (time < this.hurtUntil) this.visual.setTintFill(0xffa0a0);
+  }
+
+  setCrouched(value) {
+    if (this.crouched === value) return;
+    this.crouched = value;
+    this.applyBodySize(value ? P.crouchHeight : P.standingHeight);
+    this.setPose(value ? 'crouch' : 'idle');
+  }
+
+  respawn(x, feet) {
+    this.setVelocity(0, 0);
+    this.setCrouched(false);
+    this.setPose('idle');
+    // Recreate the body's transform at the feet-origin spawn point.
+    this.body.reset(x, feet);
+    this.lastGroundedAt = -10000;
+    this.bufferedJumpAt = -10000;
+    this.hurtUntil = 0;
+    this.invulnerableUntil = this.scene.time.now + P.respawnInvulnerabilityMs;
+  }
+
+  /** Test the standing rectangle without mutating the live Arcade body. */
+  canStand() {
+    if (!this.body) return false;
+    const candidates = this.scene.physics.overlapRect(
+      this.body.x,
+      this.body.bottom - P.standingHeight,
+      P.standingWidth,
+      P.standingHeight,
+      true,
+      true,
+    );
+    return !candidates.some((body) => body !== this.body && body.enable && body.gameObject?.isSolid === true);
+  }
+
+  updateAnimation(time) {
+    let pose;
+    if (this.crouched) pose = 'crouch';
+    else if (!this.grounded) pose = this.body.velocity.y < 35 ? 'jump' : 'fall';
+    else if (Math.abs(this.body.velocity.x) > 30) {
+      if (time >= this.nextRunFrameAt) {
+        this.runFrame = (this.runFrame + 1) % 4;
+        this.nextRunFrameAt = time + 90;
+      }
+      pose = `run${this.runFrame + 1}`;
+    } else pose = 'idle';
+    if (`claudia-${pose}` !== this.visual.texture.key) this.setPose(pose);
+  }
+
+  shoot(time) {
+    this.shootReadyAt = time + P.shootCooldownMs;
+    this.shootUntil = time + P.shootAnimationMs;
+    const direction = this.facing;
+    const x = this.x + direction * 48;
+    const y = this.body.y + (this.crouched ? 26 : 51);
+    const star = this.scene.playerProjectiles.get(x, y, 'player-star');
+    if (!star) return;
+    star.setActive(true).setVisible(true).setDepth(DEPTH.projectile).setPosition(x, y);
+    star.body.enable = true;
+    star.body.reset(x, y);
+    star.setVelocity(direction * 590, 0);
+    star.body.setAllowGravity(false);
+    star.lifespan = 1250;
+    star.spawnedAt = time;
+    star.setFlipX(direction < 0);
+    this.scene.effects?.muzzle(x, y, direction);
+    this.scene.audio?.play('shoot');
+    this.scene.cameras.main.shake(35, 0.0007);
+  }
+
+  updateWeapon(time) {
+    const shooting = time < this.shootUntil;
+    this.weapon.setVisible(shooting && !this.dead);
+    if (!shooting) return;
+    this.weapon.setFlipX(this.facing < 0);
+    this.weapon.setPosition(this.x + this.facing * 33, this.body.y + (this.crouched ? 26 : 51));
+    this.weapon.setRotation(0);
+  }
+
+  takeDamage(amount = 1, sourceX = this.x) {
+    const time = this.scene.time.now;
+    if (time < this.invulnerableUntil || this.dead) return false;
+    this.scene.health = Math.max(0, this.scene.health - amount);
+    this.invulnerableUntil = time + P.invulnerabilityMs;
+    this.hurtUntil = time + 220;
+    this.setVelocity(this.x < sourceX ? -180 : 180, -280);
+    this.scene.audio?.play('hurt');
+    this.scene.effects?.burst(this.x, this.body.center.y, 0xff8b8b, 7);
+    this.scene.cameras.main.shake(130, 0.004);
+    this.scene.events.emit('hud-update');
+    if (this.scene.health <= 0) this.die();
+    return true;
+  }
+
+  die() {
+    if (this.dead) return;
+    this.dead = true;
+    this.setVelocity(0, -350);
+    this.body.setAllowGravity(false);
+    this.body.checkCollision.none = true;
+    this.weapon.setVisible(false);
+    this.scene.tweens.add({ targets: this.visual, angle: this.facing * -18, alpha: 0, duration: 600 });
+    this.scene.time.delayedCall(650, () => this.scene.events.emit('player-defeated'));
+  }
+
+  destroy(fromScene) {
+    this.scene?.events.off('postupdate', this.syncVisual);
+    this.visual?.destroy();
+    this.weapon?.destroy();
+    super.destroy(fromScene);
+  }
+}

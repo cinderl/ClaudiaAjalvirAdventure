@@ -1,0 +1,373 @@
+import { test, expect } from '@playwright/test';
+import { GAME_WIDTH, GAME_HEIGHT } from '../../src/core/constants.js';
+import { LEVELS } from '../../src/levels/registry.js';
+
+const MENU_SCENE = 'MenuScene';
+const COUNTRYSIDE_SCENE = 'CountrysideScene';
+const PLAY_POINT = Object.freeze({ x: 480, y: 395 });
+
+// window.game is inspected read-only. All state transitions are driven through
+// the canvas, keyboard, or real Chromium touch input; tests never call scene
+// transition, player, physics, storage, or projectile mutation methods.
+
+async function waitForScene(page, sceneKey) {
+  await page.waitForFunction((key) => {
+    const manager = window.game?.scene;
+    return Boolean(manager?.isActive(key));
+  }, sceneKey, { timeout: 10_000 });
+}
+
+async function isSceneActive(page, sceneKey) {
+  return page.evaluate((key) => Boolean(window.game?.scene?.isActive(key)), sceneKey);
+}
+
+async function visibleLabels(page, sceneKey) {
+  return page.evaluate((key) => {
+    const scene = window.game?.scene?.getScene(key);
+    if (!scene) return [];
+
+    const isVisible = (object) => {
+      let current = object;
+      while (current) {
+        if (current.visible === false || current.alpha === 0) return false;
+        current = current.parentContainer;
+      }
+      return true;
+    };
+
+    const labels = [];
+    const visited = new Set();
+    const visit = (object) => {
+      if (!object || visited.has(object)) return;
+      visited.add(object);
+
+      if (isVisible(object) && typeof object.text === 'string' && object.text.trim()) {
+        const bounds = typeof object.getBounds === 'function'
+          ? object.getBounds()
+          : { x: object.x || 0, y: object.y || 0, width: object.width || 0, height: object.height || 0 };
+        labels.push({
+          text: object.text,
+          x: bounds.x,
+          y: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+        });
+      }
+
+      // Phaser Containers keep their children in list; visiting both levels
+      // also supports menus assembled from nested containers.
+      if (Array.isArray(object.list)) object.list.forEach(visit);
+    };
+
+    scene.children?.list?.forEach(visit);
+    return labels;
+  }, sceneKey);
+}
+
+function normalized(text) {
+  return text.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function labelForLevel(labels, level) {
+  const names = [level.name, level.shortName].map(normalized);
+  return labels.find((label) => {
+    const text = normalized(label.text);
+    return names.some((name) => text.includes(name));
+  });
+}
+
+function isPlayLabel(label) {
+  if (!/\b(?:PLAY|ADVENTURE)\b/i.test(label.text)) return false;
+
+  const centerX = label.x + label.width / 2;
+  const centerY = label.y + label.height / 2;
+  const containsPlayPoint = label.x <= PLAY_POINT.x
+    && label.x + label.width >= PLAY_POINT.x
+    && label.y <= PLAY_POINT.y
+    && label.y + label.height >= PLAY_POINT.y;
+
+  // Restrict ADVENTURE to the button area so the game title alone cannot
+  // satisfy this assertion.
+  return containsPlayPoint
+    || (Math.abs(centerX - PLAY_POINT.x) <= 180 && Math.abs(centerY - PLAY_POINT.y) <= 80);
+}
+
+async function openMenu(page, path = '/') {
+  await page.goto(path);
+  await expect(page).toHaveTitle(/Claudia/i);
+  await expect(page.locator('canvas').first()).toBeVisible();
+  await waitForScene(page, MENU_SCENE);
+  await expect.poll(async () => {
+    const labels = await visibleLabels(page, MENU_SCENE);
+    return labels.some(isPlayLabel);
+  }).toBe(true);
+}
+
+async function clickCanvasPoint(page, point) {
+  const canvas = page.locator('canvas').first();
+  const box = await canvas.boundingBox();
+  if (!box || box.width <= 0 || box.height <= 0) {
+    throw new Error('Cannot click the game canvas because it has no visible bounding box.');
+  }
+
+  await page.mouse.click(
+    box.x + (point.x / GAME_WIDTH) * box.width,
+    box.y + (point.y / GAME_HEIGHT) * box.height,
+  );
+}
+
+async function clickLevelChoice(page, level) {
+  await expect.poll(async () => {
+    const labels = await visibleLabels(page, MENU_SCENE);
+    return Boolean(labelForLevel(labels, level));
+  }).toBe(true);
+
+  const labels = await visibleLabels(page, MENU_SCENE);
+  const label = labelForLevel(labels, level);
+  await clickCanvasPoint(page, {
+    x: label.x + label.width / 2,
+    y: label.y + label.height / 2,
+  });
+}
+
+async function waitForPlayer(page, sceneKey = COUNTRYSIDE_SCENE) {
+  await page.waitForFunction((key) => {
+    const scene = window.game?.scene?.getScene(key);
+    return Boolean(scene?.player?.body && Number.isFinite(scene.player.x));
+  }, sceneKey);
+}
+
+async function playerSnapshot(page, sceneKey = COUNTRYSIDE_SCENE) {
+  return page.evaluate((key) => {
+    const player = window.game?.scene?.getScene(key)?.player;
+    return {
+      x: player?.x,
+      height: player?.body?.height,
+    };
+  }, sceneKey);
+}
+
+async function waitForPlayerX(page, minimumX) {
+  await page.waitForFunction(({ key, x }) => {
+    const player = window.game?.scene?.getScene(key)?.player;
+    return Number.isFinite(player?.x) && player.x > x;
+  }, { key: COUNTRYSIDE_SCENE, x: minimumX }, { timeout: 5_000 });
+}
+
+async function startCountryside(page) {
+  await clickCanvasPoint(page, PLAY_POINT);
+  await waitForScene(page, COUNTRYSIDE_SCENE);
+  await waitForPlayer(page);
+}
+
+async function activeProjectileCount(page) {
+  return page.evaluate((key) => {
+    const scene = window.game?.scene?.getScene(key);
+    const pool = scene?.projectiles || scene?.playerProjectiles;
+    if (!pool) return null;
+    if (typeof pool.countActive === 'function') return pool.countActive(true);
+    if (typeof pool.getChildren === 'function') {
+      return pool.getChildren().filter((projectile) => projectile.active).length;
+    }
+    if (Array.isArray(pool)) return pool.filter((projectile) => projectile.active).length;
+    return null;
+  }, COUNTRYSIDE_SCENE);
+}
+
+async function pauseSnapshot(page) {
+  return page.evaluate((key) => {
+    const manager = window.game?.scene;
+    const gameplay = manager?.getScene(key);
+    if (!manager || !gameplay) return { paused: false, overlay: false };
+
+    const activeScenes = manager.getScenes(true);
+    const pauseSceneActive = activeScenes.some((scene) => /pause/i.test(scene.scene.key));
+
+    const visiblePauseText = (rootScene) => {
+      const visited = new Set();
+      const visit = (object) => {
+        if (!object || visited.has(object)) return false;
+        visited.add(object);
+        let current = object;
+        let visible = true;
+        while (current) {
+          if (current.visible === false || current.alpha === 0) {
+            visible = false;
+            break;
+          }
+          current = current.parentContainer;
+        }
+        if (visible && typeof object.text === 'string' && /\bPAUSE(?:D)?\b/i.test(object.text)) {
+          return true;
+        }
+        return Array.isArray(object.list) && object.list.some(visit);
+      };
+      return rootScene.children?.list?.some(visit) || false;
+    };
+
+    // Include the paused gameplay scene too: Phaser excludes it from
+    // getScenes(true), but an in-scene overlay can still be visible there.
+    const overlay = pauseSceneActive || [gameplay, ...activeScenes].some(visiblePauseText);
+    const paused = manager.isPaused(key)
+      || gameplay.physics?.world?.isPaused === true
+      || gameplay.paused === true
+      || overlay;
+
+    return { paused, overlay };
+  }, COUNTRYSIDE_SCENE);
+}
+
+test('smoke: canvas boots into the menu without page errors', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await openMenu(page);
+
+  await expect(page.locator('canvas').first()).toBeVisible();
+  expect(await isSceneActive(page, MENU_SCENE)).toBe(true);
+  expect(pageErrors).toEqual([]);
+});
+
+test('intro displays both embedded illustrations behind the menu', async ({ page }) => {
+  await openMenu(page);
+  const intro = await page.evaluate(() => {
+    const scene = window.game.scene.getScene('MenuScene');
+    return ['intro-church', 'intro-trees'].map((key) => {
+      const image = scene.children.list.find((child) => child.texture?.key === key);
+      return {
+        loaded: scene.textures.exists(key),
+        embedded: scene.textures.get(key).getSourceImage().src.startsWith('data:image/'),
+        depth: image?.depth,
+        animated: image ? scene.tweens.getTweensOf(image).length > 0 : false,
+      };
+    });
+  });
+  expect(intro[0]).toMatchObject({ loaded: true, embedded: true, depth: -100 });
+  expect(intro[1]).toMatchObject({ loaded: true, embedded: true, depth: -99, animated: true });
+});
+
+test('main menu shows a Play control and both registered level choices', async ({ page }) => {
+  await openMenu(page);
+
+  const labels = await visibleLabels(page, MENU_SCENE);
+  expect(labels.some(isPlayLabel)).toBe(true);
+  for (const level of LEVELS) {
+    expect(labelForLevel(labels, level), `Missing menu choice for ${level.name}`).toBeTruthy();
+  }
+  expect(labels.some((label) => /\bLOCKED\b|🔒/i.test(label.text))).toBe(false);
+});
+
+for (const level of LEVELS) {
+  test(`level select starts ${level.name} with a fresh save`, async ({ page }) => {
+    await openMenu(page);
+    await clickLevelChoice(page, level);
+
+    // Supporting both common menu flows: a choice can start immediately, or
+    // it can select a level which the central Play button then starts.
+    if (!(await isSceneActive(page, level.scene))) {
+      await clickCanvasPoint(page, PLAY_POINT);
+    }
+    await waitForScene(page, level.scene);
+  });
+}
+
+test('central Play starts Countryside and ArrowRight moves the player', async ({ page }) => {
+  await openMenu(page);
+  await startCountryside(page);
+
+  const { x: initialX } = await playerSnapshot(page);
+  await page.keyboard.down('ArrowRight');
+  try {
+    await waitForPlayerX(page, initialX + 20);
+  } finally {
+    await page.keyboard.up('ArrowRight');
+  }
+});
+
+test('Z fires a player projectile through keyboard input', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openMenu(page);
+  await startCountryside(page);
+
+  const initialCount = await activeProjectileCount(page);
+  expect(initialCount, 'CountrysideScene must expose a readable projectiles group').not.toBeNull();
+
+  await page.keyboard.down('z');
+  try {
+    await expect.poll(activeProjectileCount.bind(null, page)).toBeGreaterThan(initialCount);
+    await page.waitForTimeout(800);
+  } finally {
+    await page.keyboard.up('z');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('Escape opens the pause overlay and Escape resumes gameplay', async ({ page }) => {
+  await openMenu(page);
+  await startCountryside(page);
+
+  await page.keyboard.press('Escape');
+  await expect.poll(() => pauseSnapshot(page)).toEqual({ paused: true, overlay: true });
+
+  await page.keyboard.press('Escape');
+  await expect.poll(() => pauseSnapshot(page)).toEqual({ paused: false, overlay: false });
+  await waitForScene(page, COUNTRYSIDE_SCENE);
+});
+
+test('releasing DOWN restores the player body after crouching in a clear area', async ({ page }) => {
+  await openMenu(page);
+  await startCountryside(page);
+
+  const { height: standingHeight } = await playerSnapshot(page);
+  expect(standingHeight).toBeGreaterThan(0);
+
+  await page.keyboard.down('ArrowDown');
+  try {
+    await expect.poll(async () => (await playerSnapshot(page)).height)
+      .toBeLessThan(standingHeight - 1);
+  } finally {
+    await page.keyboard.up('ArrowDown');
+  }
+
+  await expect.poll(async () => (await playerSnapshot(page)).height)
+    .toBeGreaterThanOrEqual(standingHeight - 1);
+});
+
+test.describe('touch controls', () => {
+  test.use({ hasTouch: true });
+
+  test('?touch=1 exposes all DOM controls and touch RIGHT moves the player', async ({ page }) => {
+    await openMenu(page, '/?touch=1');
+    await startCountryside(page);
+
+    const controls = {};
+    for (const input of ['left', 'right', 'jump', 'crouch', 'shoot']) {
+      const control = page.locator(`[data-input="${input}"]`);
+      await expect(control).toBeVisible();
+      controls[input] = control;
+    }
+
+    const rightBox = await controls.right.boundingBox();
+    if (!rightBox) throw new Error('The RIGHT touch control has no bounding box.');
+
+    const { x: initialX } = await playerSnapshot(page);
+    const cdp = await page.context().newCDPSession(page);
+    const touchPoint = {
+      x: rightBox.x + rightBox.width / 2,
+      y: rightBox.y + rightBox.height / 2,
+      id: 1,
+    };
+
+    try {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [touchPoint],
+      });
+      await waitForPlayerX(page, initialX + 20);
+    } finally {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.detach();
+    }
+  });
+});
