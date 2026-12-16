@@ -125,15 +125,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** Test the standing rectangle without mutating the live Arcade body. */
   canStand() {
     if (!this.body) return false;
+    // Only the space newly occupied above the crouching body needs clearance.
+    // Checking the entire standing rectangle can include the floor it touches.
+    const left = this.body.x;
+    const right = left + P.standingWidth;
+    const top = this.body.bottom - P.standingHeight;
+    const bottom = this.body.top;
     const candidates = this.scene.physics.overlapRect(
-      this.body.x,
-      this.body.bottom - P.standingHeight,
+      left,
+      top,
       P.standingWidth,
-      P.standingHeight,
+      bottom - top,
       true,
       true,
     );
-    return !candidates.some((body) => body !== this.body && body.enable && body.gameObject?.isSolid === true);
+    return !candidates.some((body) => body !== this.body && body.enable && body.gameObject?.isSolid === true &&
+      body.right > left && body.left < right && body.bottom > top && body.top < bottom);
   }
 
   updateAnimation(time) {

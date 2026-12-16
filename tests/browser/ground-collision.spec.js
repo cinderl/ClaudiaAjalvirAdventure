@@ -40,7 +40,12 @@ test('crouch resizing keeps Claudia anchored on a solid elevated platform', asyn
 test('walking while crouched under a tunnel keeps the body below the ceiling and above ground', async ({ page }) => {
   test.setTimeout(50000);
   await start(page);
-  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.respawn(2420, 450));
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    // Keep unrelated enemy knockback from interrupting this tunnel test.
+    scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
+    scene.player.respawn(2420, 450);
+  });
   await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
   await page.keyboard.down('ArrowDown');
   await page.keyboard.down('ArrowRight');
@@ -56,6 +61,7 @@ test('walking while crouched under a tunnel keeps the body below the ceiling and
     expect(state.height).toBe(62);
     expect(state.bottom).toBeLessThanOrEqual(450.5);
     await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.x > 2750, null, { timeout: 15000 });
+    await page.keyboard.up('ArrowRight');
     await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(false);
   } finally {
     await page.keyboard.up('ArrowDown');
