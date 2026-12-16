@@ -127,19 +127,19 @@ export const BULLRING = {
 export const SQUARE = {
   id: 'square', theme: 'square', width: 960, killY: 620,
   playerVisualOffsetY: 64,
-  spawn: { x: 120, y: 478 }, goal: { x: 840, y: 383 },
+  spawn: { x: 120, y: 468 }, goal: { x: 840, y: 373 },
   survivalDurationMs: 60000,
-  ground: [{ x: 0, y: 480, width: 960, height: 60, kind: 'paving' }],
+  ground: [{ x: 0, y: 470, width: 960, height: 60, kind: 'paving' }],
   platforms: [],
   obstacles: [],
   movingPlatforms: [],
-  checkpoints: [{ x: 120, y: 478 }],
+  checkpoints: [{ x: 120, y: 468 }],
   enemies: [
     ['stork', 285, 185, { initialShotDelay: 1200, speed: 72, facing: -1, leftBound: 70, rightBound: 650 }],
     ['stork', 700, 145, { initialShotDelay: 2100, speed: 94, facing: 1, leftBound: 310, rightBound: 890 }],
   ],
   collectibles: [
-    [230, 425], [350, 425], [470, 425], [590, 425], [710, 425],
+    [230, 415], [350, 415], [470, 415], [590, 415], [710, 415],
     [290, 345], [410, 330], [530, 345], [650, 330], [770, 345],
   ],
 };

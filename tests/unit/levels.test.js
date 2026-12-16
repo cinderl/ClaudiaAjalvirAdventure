@@ -47,8 +47,9 @@ test('square is a one-minute, single-screen stork survival arena', () => {
   assert.ok(LEVELS.some((entry) => entry.id === SQUARE.id && entry.scene === 'SquareScene'));
   assert.equal(SQUARE.survivalDurationMs, 60000);
   assert.equal(SQUARE.width, 960);
+  assert.deepEqual(SQUARE.spawn, { x: 120, y: 468 });
   assert.deepEqual(SQUARE.checkpoints, [SQUARE.spawn]);
-  assert.deepEqual(SQUARE.ground.map(({ x, y, width }) => [x, y, width]), [[0, 480, SQUARE.width]]);
+  assert.deepEqual(SQUARE.ground.map(({ x, y, width }) => [x, y, width]), [[0, 470, SQUARE.width]]);
   assert.equal(SQUARE.platforms.length, 0);
   assert.equal(SQUARE.obstacles.length, 0);
   assert.equal(SQUARE.movingPlatforms.length, 0);

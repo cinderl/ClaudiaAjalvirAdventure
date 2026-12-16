@@ -311,7 +311,8 @@ export class BaseLevelScene extends Phaser.Scene {
       this.player.takeDamage(1, shot.x);
     });
     this.physics.add.overlap(this.playerProjectiles, this.enemyProjectiles, (playerShot, enemyShot) => {
-      if (!playerShot.active || !enemyShot.active || !(enemyShot.isFlipFlop || enemyShot.isBook)) return;
+      const storkEggInSquare = this.level.id === 'square' && enemyShot.isStorkDrop;
+      if (!playerShot.active || !enemyShot.active || !(enemyShot.isFlipFlop || enemyShot.isBook || storkEggInSquare)) return;
       const x = (playerShot.x + enemyShot.x) / 2;
       const y = (playerShot.y + enemyShot.y) / 2;
       recycleProjectile(playerShot);

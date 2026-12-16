@@ -29,8 +29,8 @@ test('the square uses both supplied images over a solid paving floor', async ({ 
   expect(state.trees).toEqual({ width: 960, height: 540, depth: -119 });
   expect(state.groundAlpha).toBe(0);
   expect(state.groundEnabled).toBe(true);
-  expect(state.floor).toBe(480);
-  expect(state.visualBottom).toBe(544);
+  expect(state.floor).toBe(470);
+  expect(state.visualBottom).toBe(534);
   expect(errors).toEqual([]);
 });
 
@@ -38,7 +38,7 @@ test('the hidden exit cannot complete the level before the survival timer opens 
   await start(page);
   const locked = await page.evaluate(() => {
     const scene = game.scene.getScene('SquareScene');
-    scene.player.respawn(scene.levelData.goal.x, 480);
+    scene.player.respawn(scene.levelData.goal.x, 470);
     return {
       unlocked: scene.goalUnlocked,
       visible: scene.goalImage.visible,
@@ -75,7 +75,7 @@ test('two storks fly in opposite directions at different speeds and flap without
     const scene = game.scene.getScene('SquareScene');
     scene.enemies.getChildren().forEach((stork) => { stork._attackTime = 100000; });
     scene.player.invulnerableUntil = Infinity;
-    scene.player.respawn(480, 480);
+    scene.player.respawn(480, 470);
   });
   await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemies.getChildren()[0].body.velocity.x)).toBeLessThan(0);
   await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemies.getChildren()[1].body.velocity.x)).toBeGreaterThan(0);
@@ -105,7 +105,7 @@ test('storks launch visible aimed eggs into the shared recyclable projectile poo
     const stork = scene.enemies.getChildren()[0];
     scene.enemies.getChildren().slice(1).forEach((enemy) => enemy.disableBody(true, true));
     scene.player.invulnerableUntil = Infinity;
-    scene.player.respawn(650, 480);
+    scene.player.respawn(650, 470);
     stork.body.reset(300, 210);
     stork._attackTime = 0;
   });
@@ -154,9 +154,34 @@ test('a falling egg damages Claudia and is recycled', async ({ page }) => {
     stork.body.reset(480, 180);
     stork.speed = 0;
     stork._attackTime = 0;
-    scene.player.respawn(490, 480);
+    scene.player.respawn(490, 470);
     scene.player.invulnerableUntil = 0;
   });
   await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').health), { timeout: 20000, intervals: [100, 200, 500] }).toBeLessThan(5);
   await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemyProjectiles.countActive(true))).toBe(0);
 });
+
+for (const [attack, key] of [['star', 'z'], ['dog', 'd']]) {
+  test(`${attack} destroys a stork egg`, async ({ page }) => {
+    await start(page);
+    await page.evaluate(() => {
+      const scene = game.scene.getScene('SquareScene');
+      scene.enemies.getChildren().forEach((stork) => stork.disableBody(true, true));
+      scene.player.respawn(400, 470);
+      scene.player.facing = 1;
+      const x = scene.player.x + 150;
+      const y = scene.player.body.y + 51;
+      const egg = scene.enemyProjectiles.get(x, y, 'claudia-ajalvir-enemy-stork-drop');
+      egg.setTexture('claudia-ajalvir-enemy-stork-drop').setActive(true).setVisible(true).setPosition(x, y);
+      egg.enableBody(true, x, y, true, true);
+      egg.body.setAllowGravity(false);
+      egg.body.setSize(14, 18);
+      egg.body.reset(x, y);
+      egg.isStorkDrop = true;
+      egg.isFlipFlop = false;
+      egg.isBook = false;
+    });
+    await page.keyboard.press(key);
+    await page.waitForFunction(() => game.scene.getScene('SquareScene').enemyProjectiles.countActive(true) === 0);
+  });
+}
