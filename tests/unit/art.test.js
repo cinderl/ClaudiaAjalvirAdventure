@@ -1,5 +1,12 @@
 import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { CLAUDIA_ART } from '../../src/generated/claudia-art.js';
+
+test('running frames repeat run2 at run4 and retain the former run4 at run5', () => {
+  assert.equal(CLAUDIA_ART.run4, CLAUDIA_ART.run2);
+  assert.notEqual(CLAUDIA_ART.run5, CLAUDIA_ART.run4);
+});
 
 test('Claudia artwork preparation removes floor shadows without erasing coloured shoes', () => {
   execFileSync('python3', ['-B', '-c', `
