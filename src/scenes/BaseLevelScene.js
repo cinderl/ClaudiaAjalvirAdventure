@@ -320,6 +320,15 @@ export class BaseLevelScene extends Phaser.Scene {
     });
     this.physics.add.overlap(this.playerProjectiles, this.enemies, (shot, enemy) => {
       if (!shot.active || !enemy.active) return;
+      if (shot.isDogAttack && enemy.enemyType === 'bull') {
+        enemy.dogStunnedAt = this.time.now;
+        enemy.stunnedUntil = this.time.now + 1000;
+        recycleProjectile(shot);
+        this.effects.burst(enemy.x, enemy.y - 28, 0x70e1b2, 12);
+        this.audio.play('hit');
+        return;
+      }
+      const damage = shot.isDogAttack ? 3 : 1;
       recycleProjectile(shot);
       if (enemy.immuneToShots) {
         this.effects.burst(shot.x, shot.y, 0xfff5d6, 4);
@@ -327,7 +336,7 @@ export class BaseLevelScene extends Phaser.Scene {
       }
       this.effects.burst(shot.x, shot.y, 0xffd166, 6);
       this.audio.play('hit');
-      if (enemy.takeDamage(1)) {
+      if (enemy.takeDamage(damage)) {
         runState.addScore(enemy.scoreValue || 200);
         this.effects.burst(enemy.x, enemy.y, 0x70e1b2, 18);
         this.audio.play('explode');
@@ -374,7 +383,8 @@ export class BaseLevelScene extends Phaser.Scene {
     this.levelText = text(this, 35, 33, `${this.level.number} · ${this.level.shortName}`, 18, { originX: 0, color: this.level.accent }).setScrollFactor(0);
     this.scoreText = text(this, 390, 33, '', 19).setScrollFactor(0);
     this.healthText = text(this, 643, 33, '', 20, { color: '#ff91a6' }).setScrollFactor(0);
-    this.hud.add([this.levelText, this.scoreText, this.healthText]);
+    this.dogStatusText = text(this, 733, 54, '', 12, { color: '#70e1b2' }).setScrollFactor(0);
+    this.hud.add([this.levelText, this.scoreText, this.healthText, this.dogStatusText]);
     this.pauseButton = text(this, 900, 39, 'Ⅱ', 27, { color: '#fff5d6' }).setScrollFactor(0).setInteractive({ useHandCursor: true });
     this.pauseButton.on('pointerup', () => this.pauseGame());
     this.hud.add(this.pauseButton);
@@ -382,7 +392,7 @@ export class BaseLevelScene extends Phaser.Scene {
     addFullscreenButton(this, 798, 41);
     this.checkpointText = text(this, GAME_WIDTH / 2, 99, '', 19, { color: '#70e1b2' }).setScrollFactor(0).setDepth(DEPTH.hud).setAlpha(0);
     if (this.levelData.theme === 'bullring') {
-      const hint = text(this, GAME_WIDTH / 2, 112, 'Bulls chase you! Jump over them or onto a barrier. Shots won\'t work.', 18, { color: '#fff5d6' })
+      const hint = text(this, GAME_WIDTH / 2, 112, 'Bulls chase you! Jump or use the dog to stop them for a moment.', 18, { color: '#fff5d6' })
         .setScrollFactor(0).setDepth(DEPTH.hud);
       this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
     }
@@ -408,6 +418,14 @@ export class BaseLevelScene extends Phaser.Scene {
     if (!this.scoreText?.active) return;
     this.scoreText.setText(`★ ${runState.collectibles}   ${String(runState.score).padStart(6, '0')}`);
     this.healthText.setText(`${'♥'.repeat(this.health)}${'♡'.repeat(5 - this.health)}`);
+    this.updateDogStatus(this.time.now);
+  }
+
+  updateDogStatus(time) {
+    if (!this.dogStatusText?.active || !this.player) return;
+    const remaining = Math.max(0, this.player.dogReadyAt - time);
+    this.dogStatusText.setText(remaining > 0 ? `🐕 ${Math.ceil(remaining / 1000)}s` : '🐕 READY');
+    this.dogStatusText.setColor(remaining > 0 ? '#fff5d6' : '#70e1b2');
   }
 
   pauseGame() {
@@ -420,6 +438,7 @@ export class BaseLevelScene extends Phaser.Scene {
   update(time, delta) {
     if (!this.player || this.finished) return;
     this.player.update(time, delta);
+    this.updateDogStatus(time);
     if (this.mumText && this.boss) this.mumText.setText(`${this.bossLabel} · ${this.boss.health} / 20`);
     this.updateSurvival(delta);
     this.environment.update(time, delta);
@@ -462,7 +481,8 @@ export class BaseLevelScene extends Phaser.Scene {
     for (const group of [this.playerProjectiles, this.enemyProjectiles]) {
       group.children.iterate((shot) => {
         if (!shot?.active) return;
-        shot.angle += delta * 0.35;
+        if (shot.isDogAttack) shot.setFrame(Math.floor((time - shot.spawnedAt) / 90) % 8);
+        else shot.angle += delta * 0.35;
         const camera = this.cameras.main;
         // Flip-flops cross the full arena. Let the screen bounds recycle them;
         // wall-clock expiry can cut their range short when physics runs slowly.
@@ -539,5 +559,6 @@ export class BaseLevelScene extends Phaser.Scene {
 export function recycleProjectile(shot) {
   if (!shot?.active) return;
   shot.setActive(false).setVisible(false).setVelocity(0, 0);
+  shot.isDogAttack = false;
   if (shot.body) shot.body.enable = false;
 }

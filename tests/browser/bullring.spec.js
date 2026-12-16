@@ -73,6 +73,59 @@ test('bullring is selectable and shots do not hurt bulls', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('dog attack stuns a bull for one second and reloads for three seconds', async ({ page }) => {
+  await start(page, '?touch=1');
+  const dogButton = page.locator('#touch-controls [data-input="dog"]');
+  await expect(dogButton).toBeVisible();
+  await expect(dogButton).toHaveAttribute('aria-disabled', 'false');
+  expect(await dogButton.evaluate((button) => getComputedStyle(button).backgroundImage)).toContain('data:image/png');
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    const bull = scene.enemies.getChildren()[0];
+    scene.enemies.getChildren().filter((enemy) => enemy !== bull).forEach((enemy) => enemy.setActive(false).setVisible(false));
+    scene.player.respawn(300, 450);
+    scene.player.facing = 1;
+    bull.body.reset(470, 450);
+    bull.speed = 100;
+    bull.chaseRange = 1000;
+    bull.setFacing(-1);
+  });
+  await page.keyboard.press('d');
+  await expect(dogButton).toHaveClass(/is-reloading/);
+  await expect(dogButton).toHaveAttribute('aria-disabled', 'true');
+  await page.waitForFunction(() => {
+    const scene = game.scene.getScene('BullringScene');
+    const bull = scene.enemies.getChildren()[0];
+    return bull.stunnedUntil > scene.time.now;
+  });
+  const stunned = await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    const bull = scene.enemies.getChildren()[0];
+    return {
+      stunDuration: bull.stunnedUntil - bull.dogStunnedAt,
+      remaining: bull.stunnedUntil - scene.time.now,
+      health: bull.health,
+      cooldownDuration: scene.player.dogReadyAt - scene.player.dogLaunchedAt,
+      dogReadyIn: scene.player.dogReadyAt - scene.time.now,
+    };
+  });
+  expect(stunned.stunDuration).toBeCloseTo(1000, 5);
+  expect(stunned.health).toBe(1);
+  expect(stunned.cooldownDuration).toBeCloseTo(3000, 5);
+  expect(stunned.dogReadyIn).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('BullringScene').enemies.getChildren()[0].body.velocity.x), { timeout: 1800 }).not.toBe(0);
+  await page.waitForFunction(() => !game.scene.getScene('BullringScene').playerProjectiles.getChildren().some((shot) => shot.active && shot.isDogAttack));
+  await page.evaluate(() => game.scene.getScene('BullringScene').enemies.getChildren().forEach((enemy) => {
+    enemy.setActive(false).setVisible(false);
+    enemy.body.enable = false;
+  }));
+  await page.keyboard.down('z');
+  await page.waitForFunction(() => game.scene.getScene('BullringScene').playerProjectiles.getChildren().some((shot) => shot.active && !shot.isDogAttack));
+  await page.keyboard.up('z');
+  const starTexture = await page.evaluate(() => game.scene.getScene('BullringScene').playerProjectiles.getChildren().find((shot) => shot.active && !shot.isDogAttack).texture.key);
+  expect(starTexture).toBe('player-star');
+});
+
 test('the supplied eight-frame bull animation preserves its collision body', async ({ page }) => {
   await start(page);
   await page.evaluate(() => game.scene.getScene('BullringScene').player.respawn(300, 450));

@@ -10,6 +10,7 @@ import homeBackground from '../../Home.jpg';
 import mumRunning from '../generated/mum-running.png';
 import schoolBackground from '../../School.jpg';
 import teacherRunning from '../generated/teacher-running.png';
+import dogRunning from '../generated/dog-running.png';
 
 /** Loads only embedded data URIs; Phaser itself is the sole network dependency. */
 export class BootScene extends Phaser.Scene {
@@ -26,6 +27,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('mum-running-sheet', mumRunning);
     this.load.image('school-background', schoolBackground);
     this.load.image('teacher-running-sheet', teacherRunning);
+    this.load.spritesheet('dog-running-sheet', dogRunning, { frameWidth: 128, frameHeight: 86 });
   }
 
   create() {

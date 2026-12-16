@@ -649,6 +649,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   _updateBull(dt) {
+    if (this.scene.time.now < (this.stunnedUntil || 0)) {
+      this.setVelocityX(0);
+      this._animateWalk(dt, false);
+      return;
+    }
     const target = this.scene?.player;
     const distance = target && !target.dead ? target.x - this.x : Infinity;
     if (Number.isFinite(distance) && Math.abs(distance) <= this.chaseRange && Math.abs(distance) > 8) {

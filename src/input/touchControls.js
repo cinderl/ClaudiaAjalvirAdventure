@@ -1,6 +1,8 @@
+import dogSpriteSheet from '../generated/dog-running.png';
+
 const BUTTONS = [
   ['left', '◀', 'Move left'], ['right', '▶', 'Move right'],
-  ['jump', '▲', 'Jump'], ['crouch', '▼', 'Crouch'], ['shoot', '★', 'Shoot'],
+  ['jump', '▲', 'Jump'], ['crouch', '▼', 'Crouch'], ['shoot', '★', 'Shoot'], ['dog', '🐕', 'Dog attack (3 second reload)'],
 ];
 
 /** DOM controls sit above the canvas and remain usable with several fingers. */
@@ -20,7 +22,12 @@ export function installTouchControls(game) {
     button.className = `touch-button touch-${action}`;
     button.dataset.input = action;
     button.setAttribute('aria-label', label);
-    button.textContent = symbol;
+    if (action === 'dog') {
+      button.style.setProperty('--dog-icon', `url("${dogSpriteSheet}")`);
+      button.setAttribute('aria-disabled', 'true');
+    } else {
+      button.textContent = symbol;
+    }
     const release = (event) => {
       controller()?.release(action, event.pointerId);
       button.classList.remove('is-pressed');
@@ -47,5 +54,17 @@ export function installTouchControls(game) {
     button.addEventListener('contextmenu', (event) => event.preventDefault());
     root.append(button);
   }
+  const dogButton = root.querySelector('[data-input="dog"]');
+  const syncDogCooldown = () => {
+    const scene = controller()?.scene;
+    const remaining = scene?.player ? scene.player.dogReadyAt - scene.time.now : 0;
+    const reloading = remaining > 0;
+    dogButton?.classList.toggle('is-reloading', reloading);
+    dogButton?.setAttribute('aria-disabled', String(reloading));
+    dogButton?.setAttribute('aria-label', reloading
+      ? `Dog attack reloading, ${Math.ceil(remaining / 1000)} seconds remaining`
+      : 'Dog attack (3 second reload)');
+  };
+  game.events.on('poststep', syncDogCooldown);
   window.addEventListener('blur', () => root.querySelectorAll('.is-pressed').forEach((el) => el.classList.remove('is-pressed')));
 }

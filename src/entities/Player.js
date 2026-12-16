@@ -19,6 +19,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.bufferedJumpAt = -10000;
     this.shootReadyAt = 0;
     this.shootUntil = 0;
+    this.dogReadyAt = 0;
     this.invulnerableUntil = 0;
     this.hurtUntil = 0;
     this.dead = false;
@@ -101,6 +102,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     if (this.controls.shoot && time >= this.shootReadyAt && time >= this.hurtUntil) this.shoot(time);
+    if (this.controls.consumeDogAttack() && time >= this.dogReadyAt && time >= this.hurtUntil) this.launchDog(time);
     this.updateAnimation(time);
     this.updateWeapon(time);
     // Idle is front-facing, so keep its original orientation. The airborne
@@ -176,9 +178,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const y = this.body.y + (this.crouched ? 26 : 51);
     const star = this.scene.playerProjectiles.get(x, y, 'player-star');
     if (!star) return;
+    // Projectiles share a pool; explicitly restore the star after a dog was
+    // most recently assigned to this pooled Arcade sprite.
+    star.setTexture('player-star').setFrame(0).setScale(1).setOrigin(0.5, 0.5);
     star.setActive(true).setVisible(true).setDepth(DEPTH.projectile).setPosition(x, y);
     star.body.enable = true;
     star.body.reset(x, y);
+    star.body.setSize(24, 24);
     star.setVelocity(direction * 590, 0);
     star.body.setAllowGravity(false);
     star.lifespan = 1250;
@@ -187,6 +193,29 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.scene.effects?.muzzle(x, y, direction);
     this.scene.audio?.play('shoot');
     this.scene.cameras.main.shake(35, 0.0007);
+  }
+
+  launchDog(time) {
+    const direction = this.facing;
+    const x = this.x + direction * 54;
+    const y = this.body.center.y;
+    const dog = this.scene.playerProjectiles.get(x, y, 'dog-running-sheet', 0);
+    if (!dog) return;
+    this.dogReadyAt = time + 3000;
+    this.dogLaunchedAt = time;
+    dog.setTexture('dog-running-sheet', 0);
+    dog.setActive(true).setVisible(true).setDepth(DEPTH.projectile).setOrigin(0.5, 0.5)
+      .setScale(0.72).setPosition(x, y).setFlipX(direction < 0);
+    dog.isDogAttack = true;
+    dog.body.enable = true;
+    dog.body.reset(x, y);
+    dog.body.setSize(86, 48);
+    dog.body.setAllowGravity(false);
+    dog.setVelocity(direction * 470, 0);
+    dog.lifespan = 1800;
+    dog.spawnedAt = time;
+    this.scene.audio?.play('shoot');
+    this.scene.cameras.main.shake(45, 0.001);
   }
 
   updateWeapon(time) {

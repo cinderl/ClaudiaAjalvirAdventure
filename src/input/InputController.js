@@ -5,14 +5,15 @@
 export class InputController {
   constructor(scene) {
     this.scene = scene;
-    this.touch = { left: new Set(), right: new Set(), crouch: new Set(), shoot: new Set() };
+    this.touch = { left: new Set(), right: new Set(), crouch: new Set(), shoot: new Set(), dog: new Set() };
     this.jumpPointers = new Set();
     this.jumpQueued = false;
     this.jumpReleased = false;
     this.crouchPresses = 0;
+    this.dogQueued = false;
     this.blockedKeys = new Set();
     this.keys = scene.input.keyboard.addKeys({
-      left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN', space: 'SPACE', z: 'Z', x: 'X',
+      left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN', space: 'SPACE', z: 'Z', x: 'X', d: 'D',
     });
     this.previousJump = false;
     this.abort = new AbortController();
@@ -34,6 +35,7 @@ export class InputController {
     const jump = keyboardJump || this.jumpPointers.size > 0;
     if ((this.isDown('up') && Phaser.Input.Keyboard.JustDown(this.keys.up)) || (this.isDown('space') && Phaser.Input.Keyboard.JustDown(this.keys.space))) this.jumpQueued = true;
     if (this.isDown('down') && Phaser.Input.Keyboard.JustDown(this.keys.down)) this.crouchPresses++;
+    if (this.isDown('d') && Phaser.Input.Keyboard.JustDown(this.keys.d)) this.dogQueued = true;
     if (this.previousJump && !jump) this.jumpReleased = true;
     this.previousJump = jump;
   }
@@ -56,8 +58,17 @@ export class InputController {
     return presses;
   }
 
+  consumeDogAttack() {
+    const queued = this.dogQueued;
+    this.dogQueued = false;
+    return queued;
+  }
+
   press(action, pointerId = 'keyboard') {
-    if (action === 'jump') {
+    if (action === 'dog') {
+      if (!this.touch.dog.has(pointerId)) this.dogQueued = true;
+      this.touch.dog.add(pointerId);
+    } else if (action === 'jump') {
       if (!this.jumpPointers.has(pointerId)) this.jumpQueued = true;
       this.jumpPointers.add(pointerId);
     } else {
@@ -81,6 +92,7 @@ export class InputController {
     this.jumpPointers.clear();
     this.jumpQueued = false;
     this.crouchPresses = 0;
+    this.dogQueued = false;
     this.jumpReleased = true;
     this.previousJump = false;
   }

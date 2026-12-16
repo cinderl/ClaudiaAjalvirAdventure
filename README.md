@@ -28,6 +28,7 @@ Open the served game in a supported browser and use its **Install app** or **Add
 | Jump | Up / Space | ▲ |
 | Toggle crouch | Down | ▼ (beside jump) |
 | Shoot | Z / X | ★ |
+| Send the dog (3-second reload) | D | 🐕 |
 | Pause | Escape | Pause button in HUD |
 | Fullscreen | F | Fullscreen button in menu and HUD |
 

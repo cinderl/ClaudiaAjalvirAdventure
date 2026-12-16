@@ -18,6 +18,8 @@ body { background: radial-gradient(ellipse at 50% 40%, #263a58 0, #111a30 55%, #
 .touch-crouch { right: max(184px, calc(env(safe-area-inset-right) + 184px)); color: #70e1b2; }
 .touch-jump { right: max(102px, calc(env(safe-area-inset-right) + 102px)); color: #75ccee; }
 .touch-shoot { right: max(20px, env(safe-area-inset-right)); color: #ffd166; border-radius: 50%; }
-@media (orientation: portrait) { .touch-button { width: 52px; height: 52px; bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 15px; font-size: 23px; } .touch-left { left: 8px; } .touch-right { left: 66px; } .touch-crouch { left: auto; right: 124px; } .touch-jump { right: 66px; } .touch-shoot { right: 8px; } }
-@media (max-height: 460px) { .touch-button { width: 58px; height: 58px; border-radius: 17px; bottom: 12px; } .touch-right { left: 86px; } .touch-crouch { left: auto; right: 154px; } .touch-jump { right: 84px; } }
+.touch-dog { right: max(266px, calc(env(safe-area-inset-right) + 266px)); color: #70e1b2; border-radius: 50%; font-size: 0; background-image: var(--dog-icon); background-repeat: no-repeat; background-size: 800% 100%; background-position: 0% 50%; }
+.touch-dog.is-reloading { color: #aab0bb; background-color: #46505f; border-color: #aab0bb88; filter: grayscale(1); }
+@media (orientation: portrait) { .touch-button { width: 52px; height: 52px; bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 15px; font-size: 23px; } .touch-left { left: 8px; } .touch-right { left: 66px; } .touch-crouch { left: auto; right: 124px; } .touch-jump { right: 66px; } .touch-shoot { right: 8px; } .touch-dog { right: max(182px, calc(env(safe-area-inset-right) + 182px)); } }
+@media (max-height: 460px) { .touch-button { width: 58px; height: 58px; border-radius: 17px; bottom: 12px; } .touch-right { left: 86px; } .touch-crouch { left: auto; right: 154px; } .touch-jump { right: 84px; } .touch-dog { right: 224px; } }
 @media (prefers-reduced-motion: reduce) { .loading-star { animation-duration: 5s; } }
