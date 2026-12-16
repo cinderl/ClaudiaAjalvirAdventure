@@ -1120,16 +1120,37 @@ function buildSquare(scene, state) {
     .setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
 }
 
+function buildHome(scene, state) {
+  // A warm living-room backdrop, drawn separately from the arena's floor body.
+  const g = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.backdrop - 20);
+  state.objects.push(g);
+  g.fillStyle(0xe8d4bd).fillRect(0, 0, 960, 420);
+  g.fillStyle(0xbb8a63).fillRect(0, 420, 960, 120);
+  g.lineStyle(2, 0x9f7050, 0.35);
+  for (let y = 435; y < 540; y += 20) g.lineBetween(0, y, 960, y);
+  g.fillStyle(0x756f79).fillRoundedRect(125, 300, 300, 120, 20);
+  g.fillStyle(0x948a93).fillRoundedRect(140, 278, 125, 80, 16).fillRoundedRect(270, 278, 135, 80, 16);
+  g.fillStyle(0xd8aa50).fillRoundedRect(320, 330, 50, 38, 8);
+  g.fillStyle(0x513b31).fillRect(20, 235, 110, 115).fillRect(510, 240, 125, 10);
+  g.fillStyle(0x2b3440).fillRect(27, 242, 96, 90);
+  g.fillStyle(0x626158).fillRect(535, 258, 75, 150);
+  g.fillStyle(0xf2e6d4).fillRect(710, 190, 190, 190);
+  g.fillStyle(0x91bbc0).fillRect(720, 200, 170, 170);
+  g.lineStyle(7, 0xf2e6d4).lineBetween(805, 200, 805, 370).lineBetween(720, 285, 890, 285);
+  g.fillStyle(0x6d4b37).fillRect(660, 350, 32, 70);
+  g.fillStyle(0x467a4d).fillCircle(676, 325, 38).fillCircle(650, 345, 24).fillCircle(701, 345, 24);
+}
+
 /**
  * Creates a non-colliding procedural parallax environment. Call update from the
  * scene's update loop; shutdown cleans up automatically, or call destroy early.
  * @param {Phaser.Scene} scene Scene that owns the display objects and textures.
- * @param {'countryside'|'factory'|'bullring'|'square'} theme Environment palette and scenery set.
+ * @param {'countryside'|'factory'|'bullring'|'square'|'home'} theme Environment palette and scenery set.
  * @param {number} worldWidth Level width used to distribute foreground details.
  * @returns {{update(time: number, delta: number): void, destroy(): void}}
  */
 export function createEnvironment(scene, theme, worldWidth) {
-  if (!['countryside', 'factory', 'bullring', 'square'].includes(theme)) {
+  if (!['countryside', 'factory', 'bullring', 'square', 'home'].includes(theme)) {
     throw new Error(`Unknown environment theme: ${theme}`);
   }
 
@@ -1148,7 +1169,8 @@ export function createEnvironment(scene, theme, worldWidth) {
   if (theme === 'countryside') buildCountryside(scene, state, width);
   else if (theme === 'factory') buildFactory(scene, state, width);
   else if (theme === 'bullring') buildBullring(scene, state);
-  else buildSquare(scene, state);
+  else if (theme === 'square') buildSquare(scene, state);
+  else buildHome(scene, state);
 
   function destroy() {
     if (destroyed) return;

@@ -1,5 +1,5 @@
 import { BaseLevelScene } from './BaseLevelScene.js';
-import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE } from '../levels/definitions.js';
+import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, HOME } from '../levels/definitions.js';
 
 // Separate concrete scenes satisfy independent lifecycle and level identity.
 export class CountrysideScene extends BaseLevelScene {
@@ -16,4 +16,8 @@ export class BullringScene extends BaseLevelScene {
 
 export class SquareScene extends BaseLevelScene {
   constructor() { super('SquareScene', SQUARE); }
+}
+
+export class HomeScene extends BaseLevelScene {
+  constructor() { super('HomeScene', HOME); }
 }

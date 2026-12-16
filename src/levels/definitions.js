@@ -143,3 +143,14 @@ export const SQUARE = {
     [290, 345], [410, 330], [530, 345], [650, 330], [770, 345],
   ],
 };
+
+// The last encounter takes place in a single-screen arena.
+export const HOME = {
+  id: 'home', theme: 'home', width: 960, killY: 620,
+  spawn: { x: 120, y: 478 }, goal: { x: 850, y: 383 },
+  ground: [{ x: 0, y: 480, width: 960, height: 60, kind: 'floor' }],
+  platforms: [], obstacles: [], movingPlatforms: [],
+  checkpoints: [{ x: 120, y: 478 }],
+  enemies: [['mum', 710, 478, { leftBound: 180, rightBound: 900, shootRange: 1000 }]],
+  collectibles: [],
+};

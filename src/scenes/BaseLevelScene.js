@@ -150,7 +150,7 @@ export class BaseLevelScene extends Phaser.Scene {
       .setOrigin(0, 0).setDepth(DEPTH.platform);
     // Supplied panoramas already include the arena floor; retain its physics
     // body without painting over the artwork.
-    if ((this.levelData.theme === 'bullring' || this.levelData.theme === 'square') && definition.y >= 440) block.setAlpha(0);
+    if (['bullring', 'square', 'home'].includes(this.levelData.theme) && definition.y >= 440) block.setAlpha(0);
     block.isSolid = true;
     block.isBullBarrier = definition.kind === 'barrier';
     block.oneWay = oneWay;
@@ -350,7 +350,8 @@ export class BaseLevelScene extends Phaser.Scene {
         if (!this.bossMessage || this.time.now > this.bossMessageUntil) {
           this.bossMessageUntil = this.time.now + 1800;
           this.bossMessage?.destroy();
-          this.bossMessage = text(this, this.player.x, this.player.body.y - 35, 'The big robot needs a little more sparkle!', 17, { color: '#ffd166' }).setDepth(DEPTH.hud);
+          const message = this.boss.enemyType === 'mum' ? 'Hit Mum 20 times to win!' : 'The big robot needs a little more sparkle!';
+          this.bossMessage = text(this, this.player.x, this.player.body.y - 35, message, 17, { color: '#ffd166' }).setDepth(DEPTH.hud);
         }
         return;
       }
@@ -384,6 +385,13 @@ export class BaseLevelScene extends Phaser.Scene {
         .setScrollFactor(0).setDepth(DEPTH.hud);
       this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
     }
+    if (this.levelData.id === 'home') {
+      this.mumText = text(this, GAME_WIDTH / 2, 99, 'MUM · 20 / 20', 22, { color: '#ffd166' })
+        .setScrollFactor(0).setDepth(DEPTH.hud);
+      const hint = text(this, GAME_WIDTH / 2, 130, 'Hit Mum 20 times! Watch out for her flip-flops.', 17, { color: '#fff5d6' })
+        .setScrollFactor(0).setDepth(DEPTH.hud);
+      this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
+    }
     this.updateHud();
   }
 
@@ -403,6 +411,7 @@ export class BaseLevelScene extends Phaser.Scene {
   update(time, delta) {
     if (!this.player || this.finished) return;
     this.player.update(time, delta);
+    if (this.mumText && this.boss) this.mumText.setText(`MUM · ${this.boss.health} / 20`);
     this.updateSurvival(delta);
     this.environment.update(time, delta);
     this.movingPlatforms.forEach((platform) => {
@@ -446,7 +455,10 @@ export class BaseLevelScene extends Phaser.Scene {
         if (!shot?.active) return;
         shot.angle += delta * 0.35;
         const camera = this.cameras.main;
-        if (time - shot.spawnedAt > 1800 || shot.x < camera.scrollX - 80 || shot.x > camera.scrollX + GAME_WIDTH + 80 || shot.y < -100 || shot.y > GAME_HEIGHT + 100) recycleProjectile(shot);
+        // Flip-flops cross the full arena. Let the screen bounds recycle them;
+        // wall-clock expiry can cut their range short when physics runs slowly.
+        const lifetime = shot.isFlipFlop ? Infinity : 1800;
+        if (time - shot.spawnedAt > lifetime || shot.x < camera.scrollX - 80 || shot.x > camera.scrollX + GAME_WIDTH + 80 || shot.y < -100 || shot.y > GAME_HEIGHT + 100) recycleProjectile(shot);
       });
     }
     this.checkCheckpoint();

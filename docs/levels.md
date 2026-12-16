@@ -21,3 +21,7 @@ The bullring has a flat sand floor and bulls that chase nearby players. Bulls ar
 ## The square
 
 The square is a single-screen survival arena using the embedded church and trees artwork. Flying storks follow Claudia and launch falling eggs; they are immune to shots, so keep moving to avoid them. Survive 60 seconds of active play for the exit to appear, then reach the door. Pausing freezes the countdown; restarting or retrying starts the full minute again.
+
+## Showdown at home
+
+Mum throws aimed flip-flops and jumps over incoming shots, with a short cooldown between dodges. Hit her 20 times, then reach the exit. The living-room scenery and Mum's portrait are temporary artwork until the supplied image files are available in the repository.

@@ -23,6 +23,11 @@ export const LEVELS = Object.freeze([
     scene: 'SquareScene', description: 'Dodge the storks until the exit appears',
     accent: '#ffd166', difficulty: 'Survival',
   }),
+  Object.freeze({
+    id: 'home', number: 5, name: 'Showdown at Home', shortName: 'Home',
+    scene: 'HomeScene', description: 'Face Mum and her flying flip-flops',
+    accent: '#ffb88c', difficulty: 'Final boss',
+  }),
 ]);
 
 export function getLevel(id) {

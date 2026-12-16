@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE } from '../../src/levels/definitions.js';
+import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, HOME } from '../../src/levels/definitions.js';
 import { LEVELS } from '../../src/levels/registry.js';
 import { PLAYER_PHYSICS } from '../../src/core/constants.js';
 
@@ -56,6 +56,15 @@ test('square is a one-minute, single-screen stork survival arena', () => {
   assert.ok(SQUARE.enemies.every(([type]) => type === 'stork'));
   assert.ok(SQUARE.goal.x > SQUARE.spawn.x && SQUARE.goal.x < SQUARE.width);
   assert.equal(SQUARE.goal.y + 97, SQUARE.ground[0].y);
+});
+
+test('home is a single-screen final boss arena', () => {
+  assert.equal(LEVELS.at(-1).id, HOME.id);
+  assert.equal(LEVELS.at(-1).scene, 'HomeScene');
+  assert.equal(HOME.width, 960);
+  assert.deepEqual(HOME.checkpoints, [HOME.spawn]);
+  assert.deepEqual(HOME.enemies.map(([type]) => type), ['mum']);
+  assert.equal(HOME.goal.y + 97, HOME.ground[0].y);
 });
 
 test('bullring has reachable barriers and space between bull encounters', () => {
