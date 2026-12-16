@@ -68,9 +68,9 @@ test('home is a single-screen boss arena', () => {
   assert.equal(HOME.goal.y + 97, HOME.ground[0].y);
 });
 
-test('school is the third level and uses a teacher boss arena', () => {
-  assert.equal(LEVELS[2].id, 'school');
-  assert.equal(LEVELS[2].scene, 'SchoolScene');
+test('school follows the square and uses a teacher boss arena', () => {
+  assert.equal(LEVELS[1].id, 'school');
+  assert.equal(LEVELS[1].scene, 'SchoolScene');
   assert.equal(getNextLevel('square').id, 'school');
   assert.equal(getNextLevel('school').id, 'bullring');
   assert.equal(SCHOOL.width, HOME.width);

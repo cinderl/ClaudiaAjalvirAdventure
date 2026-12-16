@@ -7,6 +7,32 @@ async function start(page, query = '') {
   await page.waitForFunction(() => game.scene.isActive('BullringScene') && game.scene.getScene('BullringScene').player.body.blocked.down);
 }
 
+test('an occasional stork flies through and drops a damaging egg', async ({ page }) => {
+  await start(page);
+  const initial = await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    const originalCount = scene.enemies.countActive(true);
+    scene.spawnStorkFlyBy();
+    const stork = scene.enemies.getChildren().find((enemy) => enemy.enemyType === 'stork');
+    return { originalCount, flyBy: stork.flyBy, immune: stork.immuneToShots, direction: stork.facing };
+  });
+  expect(initial).toEqual({ originalCount: 8, flyBy: true, immune: true, direction: -1 });
+  await page.waitForFunction(() => game.scene.getScene('BullringScene').enemyProjectiles.getChildren().some((shot) => shot.active && shot.isStorkDrop));
+  const egg = await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    const shot = scene.enemyProjectiles.getChildren().find((item) => item.active && item.isStorkDrop);
+    const velocityY = shot.body.velocity.y;
+    scene.player.invulnerableUntil = 0;
+    shot.body.reset(scene.player.x, scene.player.body.center.y);
+    shot.setVelocity(0, 0);
+    return { velocityY, texture: shot.texture.key };
+  });
+  expect(egg.texture).toBe('claudia-ajalvir-enemy-stork-drop');
+  expect(egg.velocityY).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('BullringScene').health)).toBe(4);
+  await page.waitForFunction(() => !game.scene.getScene('BullringScene').enemies.getChildren().some((enemy) => enemy.enemyType === 'stork' && enemy.active), null, { timeout: 12000 });
+});
+
 test('bullring is selectable and shots do not hurt bulls', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

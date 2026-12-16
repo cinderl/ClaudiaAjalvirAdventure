@@ -159,7 +159,7 @@ async function waitForPlayerX(page, minimumX) {
 }
 
 async function startCountryside(page) {
-  await clickCanvasPoint(page, PLAY_POINT);
+  await clickLevelChoice(page, LEVELS.find((level) => level.id === 'countryside'));
   await waitForScene(page, COUNTRYSIDE_SCENE);
   await waitForPlayer(page);
 }
@@ -309,7 +309,7 @@ test('F toggles fullscreen on and off', async ({ page }) => {
 test('starting Play requests fullscreen', async ({ page }) => {
   await openMenu(page);
   await clickCanvasPoint(page, PLAY_POINT);
-  await waitForScene(page, COUNTRYSIDE_SCENE);
+  await waitForScene(page, 'SquareScene');
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
 });
 
@@ -347,14 +347,16 @@ for (const level of LEVELS) {
   });
 }
 
-test('central Play starts Countryside and ArrowRight moves the player', async ({ page }) => {
+test('central Play starts the Square and ArrowRight moves the player', async ({ page }) => {
   await openMenu(page);
-  await startCountryside(page);
+  await clickCanvasPoint(page, PLAY_POINT);
+  await waitForScene(page, 'SquareScene');
+  await waitForPlayer(page, 'SquareScene');
 
-  const { x: initialX } = await playerSnapshot(page);
+  const { x: initialX } = await playerSnapshot(page, 'SquareScene');
   await page.keyboard.down('ArrowRight');
   try {
-    await waitForPlayerX(page, initialX + 20);
+    await page.waitForFunction((x) => window.game.scene.getScene('SquareScene').player.x > x + 20, initialX);
   } finally {
     await page.keyboard.up('ArrowRight');
   }

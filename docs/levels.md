@@ -16,7 +16,7 @@ Low tunnel clearance must be at least 62 px and less than 106 px with the curren
 
 ## Bullring encounters
 
-The bullring has a flat sand floor and bulls that chase nearby players. Bulls are immune to player shots; hold a normal jump to clear them or reach the solid wooden barriers, which block bulls and offer a safe perch. Keep barriers within the normal jump envelope and leave safe room around checkpoint spawns. The crowd, flags and band are non-colliding scenery; the band music follows the normal mute setting.
+The bullring has a flat sand floor and bulls that chase nearby players. Bulls are immune to player shots; hold a normal jump to clear them or reach the solid wooden barriers, which block bulls. Occasionally a stork flies past and drops an egg, including near barriers. Keep barriers within the normal jump envelope and leave safe room around checkpoint spawns. The crowd, flags and band are non-colliding scenery; the band music follows the normal mute setting.
 
 ## The square
 
@@ -28,4 +28,4 @@ Mum throws aimed flip-flops and jumps over incoming shots, with a short cooldown
 
 ## School showdown
 
-School is the third level and uses the same boss rules as home: the teacher follows Claudia, dodges shots and takes 20 hits to defeat. He throws books, which can hurt Claudia or be intercepted by her shots; touching him does not cause damage. `School.jpg` is the background, and `scripts/prepare_teacher.py` extracts his running frames from `Teacher.jpg` during the build.
+School follows the square and uses the same boss rules as home: the teacher follows Claudia, dodges shots and takes 20 hits to defeat. He throws books, which can hurt Claudia or be intercepted by her shots; touching him does not cause damage. `School.jpg` is the background, and `scripts/prepare_teacher.py` extracts his running frames from `Teacher.jpg` during the build.

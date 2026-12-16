@@ -538,6 +538,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.facing = Number(options.facing) === 1 ? 1 : -1;
     this.shootRange = finiteOption(options.shootRange, 500, 0);
     this.chaseRange = finiteOption(options.chaseRange, 600, 0);
+    this.flyBy = enemyType === 'stork' && options.flyBy === true;
     this.patrolLeft = finiteOption(options.leftBound, this.spawnX - this.patrol);
     this.patrolRight = finiteOption(options.rightBound, this.spawnX + this.patrol);
     if (this.patrolLeft > this.patrolRight) {
@@ -669,8 +670,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const bounds = this.scene?.physics?.world?.bounds;
     const leftBound = Math.max(bounds?.left ?? 0, this.patrolLeft);
     const rightBound = Math.min(bounds?.right ?? this.scene.levelData.width, this.patrolRight);
-    if (this.facing < 0 && this.x <= leftBound) this.setFacing(1);
-    else if (this.facing > 0 && this.x >= rightBound) this.setFacing(-1);
+    if (!this.flyBy) {
+      if (this.facing < 0 && this.x <= leftBound) this.setFacing(1);
+      else if (this.facing > 0 && this.x >= rightBound) this.setFacing(-1);
+    }
 
     // Storks keep crossing the square in their own lanes and directions; they
     // follow Claudia vertically and lead her position when dropping eggs.
@@ -683,7 +686,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
       this._attackTime -= dt;
       if (this._attackTime <= 0) {
-        this._attackTime = this._dropAtPlayer(target) ? this.config.cooldown : 200;
+        this._attackTime = this._dropAtPlayer(target) ? (this.flyBy ? Infinity : this.config.cooldown) : 200;
       }
     } else {
       this.setVelocityY(Math.sin(this.scene.time.now / 650 + this.spawnX) * 35);

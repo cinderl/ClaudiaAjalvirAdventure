@@ -32,7 +32,7 @@ test('clamp handles either boundary', () => {
 
 test('save sanitization rejects malformed ids, checkpoints and scores', () => {
   const save = sanitize({ version: 1, lastLevel: 'bad', completed: ['factory', 'bad', 'factory'], checkpoints: { countryside: 2, factory: -4 }, bestScores: { factory: 99.8, bad: 50 }, muted: true });
-  assert.equal(save.lastLevel, 'countryside');
+  assert.equal(save.lastLevel, 'square');
   assert.deepEqual(save.completed, ['factory']);
   assert.deepEqual(save.checkpoints, { countryside: 2 });
   assert.deepEqual(save.bestScores, { factory: 99 });
@@ -46,7 +46,7 @@ test('old save versions safely reset', () => {
 test('denied storage falls back to memory and play can continue', () => {
   const storage = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
   const store = new SaveStore(storage);
-  assert.equal(store.load().lastLevel, 'countryside');
+  assert.equal(store.load().lastLevel, 'square');
   store.selectLevel('factory');
   assert.equal(store.snapshot().lastLevel, 'factory');
   assert.equal(store.available, false);
@@ -55,13 +55,13 @@ test('denied storage falls back to memory and play can continue', () => {
 test('all levels are registered and directly selectable', () => {
   assert.ok(LEVELS.length >= 2);
   assert.equal(getLevel('factory').id, 'factory');
-  assert.equal(getNextLevel('countryside').id, 'square');
+  assert.equal(getNextLevel('countryside').id, 'factory');
   assert.equal(getNextLevel('square').id, 'school');
   assert.equal(getNextLevel('school').id, 'bullring');
   assert.equal(getNextLevel('bullring').id, 'home');
-  assert.equal(getNextLevel('home').id, 'factory');
+  assert.equal(getNextLevel('home').id, 'countryside');
   assert.equal(getNextLevel('factory'), null);
-  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['countryside', 1], ['square', 2], ['school', 3], ['bullring', 4], ['home', 5], ['factory', 6]]);
+  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['square', 1], ['school', 2], ['bullring', 3], ['home', 4], ['countryside', 5], ['factory', 6]]);
 });
 
 test('checkpoint retry and level restart restore their respective scores', () => {
