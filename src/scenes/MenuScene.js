@@ -1,7 +1,7 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../core/constants.js';
 import { LEVELS, getLevelIndex } from '../levels/registry.js';
 import { runState } from '../core/services.js';
-import { addAudioButton, addFullscreenButton, addTitle, button, panel, text } from '../ui/widgets.js';
+import { addAudioButton, addFullscreenButton, addTitle, button, panel, requestFullscreen, text } from '../ui/widgets.js';
 
 /** Arcade title screen, level selector and controls guide. */
 export class MenuScene extends Phaser.Scene {
@@ -72,6 +72,7 @@ export class MenuScene extends Phaser.Scene {
   startLevel(id) {
     if (this.starting) return;
     this.starting = true;
+    requestFullscreen();
     this.audio.unlock();
     this.registry.get('store').selectLevel(id);
     const index = getLevelIndex(id);

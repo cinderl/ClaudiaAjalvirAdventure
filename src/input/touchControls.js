@@ -1,6 +1,6 @@
 const BUTTONS = [
   ['left', '◀', 'Move left'], ['right', '▶', 'Move right'],
-  ['crouch', '▼', 'Crouch'], ['jump', '↑', 'Jump'], ['shoot', '★', 'Shoot'],
+  ['jump', '▲', 'Jump'], ['crouch', '▼', 'Crouch'], ['shoot', '★', 'Shoot'],
 ];
 
 /** DOM controls sit above the canvas and remain usable with several fingers. */

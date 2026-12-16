@@ -302,6 +302,13 @@ test('F toggles fullscreen on and off', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 });
 
+test('starting Play requests fullscreen', async ({ page }) => {
+  await openMenu(page);
+  await clickCanvasPoint(page, PLAY_POINT);
+  await waitForScene(page, COUNTRYSIDE_SCENE);
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
+});
+
 test('main menu shows a Play control and both registered level choices', async ({ page }) => {
   await openMenu(page);
 
@@ -388,6 +395,46 @@ test('releasing DOWN restores the player body after crouching in a clear area', 
 
   await expect.poll(async () => (await playerSnapshot(page)).height)
     .toBeGreaterThanOrEqual(standingHeight - 1);
+});
+
+test('jump works when pressed while crouched', async ({ page }) => {
+  await openMenu(page);
+  await startCountryside(page);
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
+    // The low tunnel prevents the standing body from expanding during launch.
+    scene.player.respawn(2500, 450);
+  });
+  await page.waitForFunction(() => {
+    const player = game.scene.getScene('CountrysideScene').player;
+    return player.body.blocked.down || player.body.touching.down;
+  });
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(async () => (await playerSnapshot(page)).height).toBe(62);
+  await page.keyboard.down('Space');
+  try {
+    await page.waitForFunction(() => {
+      const player = game.scene.getScene('CountrysideScene').player;
+      return player.body.velocity.y < -680 && player.body.height === 62;
+    });
+  } finally {
+    await page.keyboard.up('Space');
+    await page.keyboard.up('ArrowDown');
+  }
+});
+
+test('touch crouch button is placed beside jump', async ({ page }) => {
+  await openMenu(page, '/?touch=1');
+  await startCountryside(page);
+  const jump = await page.locator('[data-input="jump"]').boundingBox();
+  const crouch = await page.locator('[data-input="crouch"]').boundingBox();
+  expect(jump).toBeTruthy();
+  expect(crouch).toBeTruthy();
+  await expect(page.locator('[data-input="jump"]')).toHaveText('▲');
+  await expect(page.locator('[data-input="crouch"]')).toHaveText('▼');
+  const gap = Math.abs((jump.x + jump.width / 2) - (crouch.x + crouch.width / 2));
+  expect(gap).toBeLessThan(jump.width * 2);
 });
 
 test.describe('touch controls', () => {

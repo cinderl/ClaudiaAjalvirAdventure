@@ -11,12 +11,13 @@ The world uses Phaser Arcade Physics at a logical resolution of 960 × 540. Posi
 | Ground / air braking | 2100 / 120 px/s² | Deceleration after releasing direction |
 | Gravity | 1650 px/s² | Downward world acceleration |
 | Jump velocity | −620 px/s | Initial upward velocity |
+| Crouch-jump velocity | −760 px/s | Higher jump launched from crouch |
 | Jump cut | −245 px/s | Releasing jump early cuts upward speed |
 | Coyote time | 130 ms | Jump shortly after leaving a ledge |
 | Jump buffer | 140 ms | A slightly early jump triggers on landing |
 | Maximum fall speed | 780 px/s | Limits downward speed |
 
-Ignoring collision and jump cutting, an initial speed of 620 and gravity of 1650 imply a theoretical peak height of `620² / (2 × 1650) ≈ 116.5 px`, reached in about 0.38 seconds. Level design should allow for body dimensions, discrete physics steps and moving platforms, not rely on the theoretical limit. Jump cutting, buffered input and coyote time make the controls more forgiving.
+Ignoring collision and jump cutting, a normal initial speed of 620 and gravity of 1650 imply a theoretical peak height of `620² / (2 × 1650) ≈ 116.5 px`; a crouch-jump at 760 reaches `760² / (2 × 1650) ≈ 175 px`. Level design should allow for body dimensions, discrete physics steps and moving platforms, not rely on theoretical limits. Jump cutting, buffered input and coyote time make the controls more forgiving.
 
 `src/main.js` and `BaseLevelScene` both read world gravity from `PLAYER_PHYSICS.gravity`.
 

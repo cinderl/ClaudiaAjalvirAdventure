@@ -15,9 +15,9 @@ body { background: radial-gradient(ellipse at 50% 40%, #263a58 0, #111a30 55%, #
 .touch-button.is-pressed { transform: translateY(4px) scale(.96); background: #ef476fcc; box-shadow: inset 0 2px #ffffff22; }
 .touch-left { left: max(18px, env(safe-area-inset-left)); }
 .touch-right { left: max(98px, calc(env(safe-area-inset-left) + 98px)); }
-.touch-crouch { left: max(178px, calc(env(safe-area-inset-left) + 178px)); color: #70e1b2; }
+.touch-crouch { right: max(184px, calc(env(safe-area-inset-right) + 184px)); color: #70e1b2; }
 .touch-jump { right: max(102px, calc(env(safe-area-inset-right) + 102px)); color: #75ccee; }
 .touch-shoot { right: max(20px, env(safe-area-inset-right)); color: #ffd166; border-radius: 50%; }
-@media (orientation: portrait) { .touch-button { width: 52px; height: 52px; bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 15px; font-size: 23px; } .touch-left { left: 8px; } .touch-right { left: 66px; } .touch-crouch { left: 124px; } .touch-jump { right: 66px; } .touch-shoot { right: 8px; } }
-@media (max-height: 460px) { .touch-button { width: 58px; height: 58px; border-radius: 17px; bottom: 12px; } .touch-right { left: 86px; } .touch-crouch { left: 154px; } .touch-jump { right: 84px; } }
+@media (orientation: portrait) { .touch-button { width: 52px; height: 52px; bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 15px; font-size: 23px; } .touch-left { left: 8px; } .touch-right { left: 66px; } .touch-crouch { left: auto; right: 124px; } .touch-jump { right: 66px; } .touch-shoot { right: 8px; } }
+@media (max-height: 460px) { .touch-button { width: 58px; height: 58px; border-radius: 17px; bottom: 12px; } .touch-right { left: 86px; } .touch-crouch { left: auto; right: 154px; } .touch-jump { right: 84px; } }
 @media (prefers-reduced-motion: reduce) { .loading-star { animation-duration: 5s; } }

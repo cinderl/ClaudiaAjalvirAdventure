@@ -65,6 +65,11 @@ export function toggleFullscreen() {
   return document.documentElement.requestFullscreen?.().catch(() => {});
 }
 
+/** Enter fullscreen without toggling out if already active. */
+export function requestFullscreen() {
+  if (!document.fullscreenElement) return document.documentElement.requestFullscreen?.().catch(() => {});
+}
+
 export function addFullscreenButton(scene, x = GAME_WIDTH - 96, y = 34) {
   const label = document.fullscreenElement ? '×' : '⛶';
   const control = button(scene, x, y, label, () => toggleFullscreen(), {

@@ -27,6 +27,7 @@ export const PLAYER_PHYSICS = Object.freeze({
   airDrag: 120,
   gravity: 1650,
   jumpVelocity: 620,
+  crouchJumpVelocity: 760,
   jumpCutVelocity: 245,
   coyoteMs: 130,
   jumpBufferMs: 140,

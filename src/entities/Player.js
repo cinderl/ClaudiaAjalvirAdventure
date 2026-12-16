@@ -83,15 +83,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (direction && time >= this.hurtUntil) this.facing = direction;
 
     if (canUseBufferedJump(this.bufferedJumpAt, this.lastGroundedAt, time, P.jumpBufferMs, P.coyoteMs)) {
-      if (!this.crouched || this.canStand()) {
-        this.setCrouched(false);
-        this.setVelocityY(-P.jumpVelocity);
-        this.grounded = false;
-        this.lastGroundedAt = -10000;
-        this.bufferedJumpAt = -10000;
-        this.scene.audio?.play('jump');
-        this.scene.effects?.dust(this.x, this.body.bottom);
-      }
+      const jumpVelocity = this.crouched ? P.crouchJumpVelocity : P.jumpVelocity;
+      // Jump even if a low ceiling prevents standing: keep the crouched hitbox
+      // until there's enough clearance to expand it safely.
+      if (!this.crouched || this.canStand()) this.setCrouched(false);
+      this.setVelocityY(-jumpVelocity);
+      this.grounded = false;
+      this.lastGroundedAt = -10000;
+      this.bufferedJumpAt = -10000;
+      this.scene.audio?.play('jump');
+      this.scene.effects?.dust(this.x, this.body.bottom);
     }
 
     if (this.controls.shoot && time >= this.shootReadyAt && time >= this.hurtUntil) this.shoot(time);
@@ -145,8 +146,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   updateAnimation(time) {
     let pose;
-    if (this.crouched) pose = 'crouch';
-    else if (!this.grounded) pose = this.body.velocity.y < 35 ? 'jump' : 'fall';
+    if (!this.grounded) pose = this.body.velocity.y < 35 ? 'jump' : 'fall';
+    else if (this.crouched) pose = 'crouch';
     else if (Math.abs(this.body.velocity.x) > 30) {
       if (time >= this.nextRunFrameAt) {
         this.runFrame = (this.runFrame + 1) % 8;
