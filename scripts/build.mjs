@@ -5,12 +5,15 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-if (!process.argv.includes('--skip-art')) execFileSync('python3', ['scripts/prepare_art.py'], { cwd: root, stdio: 'inherit' });
+if (!process.argv.includes('--skip-art')) {
+  execFileSync('python3', ['scripts/prepare_art.py'], { cwd: root, stdio: 'inherit' });
+  execFileSync('python3', ['scripts/prepare_bull.py'], { cwd: root, stdio: 'inherit' });
+}
 const result = await build({
   absWorkingDir: root,
   entryPoints: ['src/main.js'],
   bundle: true,
-  loader: { '.jpg': 'dataurl' },
+  loader: { '.jpg': 'dataurl', '.png': 'dataurl' },
   minify: true,
   format: 'iife',
   target: ['es2020'],

@@ -13,3 +13,7 @@ All levels are immediately selectable. Definitions in `src/levels/definitions.js
 The title screen pages through level cards in pairs when the registry contains more than two entries. Existing optional `conveyors`, `steamVents` and `cogs` arrays configure factory hazards. Add a theme-specific background and reusable hazard data for new environments rather than hard-coding future level-specific behaviour in the base scene.
 
 Low tunnel clearance must be at least 62 px and less than 106 px with the current player body. Place moving-platform and gap landing points comfortably inside the jump envelope documented in [physics.md](physics.md). Use `?debug=1` to inspect bodies.
+
+## Bullring encounters
+
+The bullring has a flat sand floor and separated bull patrols. Bulls are immune to player shots; hold a normal jump to clear them. Keep their 52 px collision height well below the normal jump peak, leave room between patrols, and keep checkpoints outside patrol ranges. The crowd, flags and band are non-colliding scenery; the band music follows the normal mute setting.

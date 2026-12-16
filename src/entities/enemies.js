@@ -25,8 +25,8 @@ const ENEMY_CONFIG = Object.freeze({
     projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
   }),
   bull: Object.freeze({
-    health: 1, speed: 105, score: 0, width: 96, height: 62,
-    bodyWidth: 78, bodyHeight: 52, frames: 2, animationMs: 120,
+    health: 1, speed: 105, score: 0, width: 128, height: 86,
+    bodyWidth: 78, bodyHeight: 52, frames: 8, animationMs: 90,
     projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
     immuneToShots: true,
   }),
@@ -175,30 +175,6 @@ function drawBeetle(graphics, frame) {
   rect(graphics, CORAL, 55, 38, 5, 3, 0.7);
   rect(graphics, INK, 60, 41, 7, 2);
   rect(graphics, 0xa8764e, 69, 35, 4, 4);
-}
-
-function drawBull(graphics, frame) {
-  const step = frame ? 4 : 0;
-  // Compact silhouette: even the horns fit well below a normal jump's peak.
-  rect(graphics, INK, 10, 30, 67, 22);
-  rect(graphics, 0x653d32, 14, 27, 57, 22);
-  rect(graphics, 0x926047, 17, 28, 38, 5);
-  rect(graphics, INK, 18, 47, 9, 12 - step);
-  rect(graphics, INK, 46, 47, 9, 8 + step);
-  rect(graphics, INK, 68, 47, 9, 12 - step);
-  rect(graphics, INK, 7, 23, 6, 18);
-  rect(graphics, INK, 2, 19, 7, 6);
-  // The head faces right; the shared enemy code flips it when running left.
-  rect(graphics, INK, 63, 20, 25, 27);
-  rect(graphics, 0x754737, 66, 23, 20, 21);
-  rect(graphics, CREAM, 65, 12, 6, 13);
-  rect(graphics, CREAM, 82, 12, 6, 13);
-  rect(graphics, INK, 65, 10, 6, 4);
-  rect(graphics, INK, 83, 10, 6, 4);
-  rect(graphics, WHITE, 78, 28, 5, 5);
-  rect(graphics, INK, 81, 29, 2, 4);
-  rect(graphics, 0xc69778, 81, 37, 11, 8);
-  rect(graphics, INK, 86, 39, 2, 2);
 }
 
 function drawTurret(graphics) {
@@ -411,10 +387,16 @@ function ensureEnemyTextures(scene) {
   const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
   try {
     for (const job of jobs) {
+      if (job.type === 'bull') {
+        const canvas = scene.textures.createCanvas(job.key, job.config.width, job.config.height);
+        const source = scene.textures.get('bull-running-sheet').getSourceImage();
+        canvas.getContext().drawImage(source, job.frame * job.config.width, 0, job.config.width, job.config.height, 0, 0, job.config.width, job.config.height);
+        canvas.refresh();
+        continue;
+      }
       graphics.clear();
       if (job.type === 'sprout') drawSprout(graphics, job.frame);
       else if (job.type === 'beetle') drawBeetle(graphics, job.frame);
-      else if (job.type === 'bull') drawBull(graphics, job.frame);
       else if (job.type === 'turret') drawTurret(graphics);
       else if (job.type === 'brute') drawBrute(graphics, job.frame);
       else if (job.type === 'boss') drawBoss(graphics, job.frame);

@@ -137,6 +137,9 @@ export class BaseLevelScene extends Phaser.Scene {
     const texture = `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
     const block = this.add.tileSprite(definition.x, definition.y, definition.width, definition.height, texture)
       .setOrigin(0, 0).setDepth(DEPTH.platform);
+    // The supplied bullring panorama already includes the sand; retain this
+    // ground's physics body without painting over the artwork.
+    if (this.levelData.theme === 'bullring' && definition.y >= 440) block.setAlpha(0);
     block.isSolid = true;
     block.oneWay = oneWay;
     if (moving) {

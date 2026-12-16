@@ -3,6 +3,8 @@ import { createCoreTextures } from '../graphics/effects.js';
 import { PLAYER_PHYSICS } from '../core/constants.js';
 import church from '../../church.jpg';
 import trees from '../../trees.jpg';
+import bullRunning from '../generated/bull-running.png';
+import bullringBackground from '../../bullring-background.jpg';
 
 /** Loads only embedded data URIs; Phaser itself is the sole network dependency. */
 export class BootScene extends Phaser.Scene {
@@ -12,6 +14,8 @@ export class BootScene extends Phaser.Scene {
     Object.entries(CLAUDIA_ART).forEach(([pose, data]) => this.load.image(`claudia-${pose}`, data));
     this.load.image('intro-church', church);
     this.load.image('intro-trees', trees);
+    this.load.image('bull-running-sheet', bullRunning);
+    this.load.image('bullring-background', bullringBackground);
   }
 
   create() {

@@ -894,33 +894,22 @@ function createFactoryTextures(scene) {
 }
 
 function createBullringTextures(scene) {
-  paintTexture(scene, 'claudia.env.bullring.sky', GAME_WIDTH, GAME_HEIGHT, (g) => {
-    rect(g, 0x72c8ec, 0, 0, GAME_WIDTH, GAME_HEIGHT);
-    rect(g, 0xb9e5e6, 0, 145, GAME_WIDTH, 125);
-    pixelOval(g, 0xffe6a0, 790, 93, 43, 43, 5);
-    drawCloud(g, 180, 90, 0.6, true);
-    drawCloud(g, 575, 70, 0.45, true);
-  });
+  // Scale the supplied panorama so its sand meets the physical arena floor.
+  if (!scene.textures.exists('claudia.env.bullring.panorama')) {
+    const source = scene.textures.get('bullring-background').getSourceImage();
+    const scale = 450 / 550;
+    const width = Math.round(source.width * scale);
+    const height = Math.round(source.height * scale);
+    const texture = scene.textures.createCanvas('claudia.env.bullring.panorama', width, height);
+    texture.getContext().drawImage(source, 0, 0, width, height);
+    texture.refresh();
+  }
 
   for (let frame = 0; frame < 2; frame += 1) {
-    paintTexture(scene, `claudia.env.bullring.stands-${frame}`, 960, 320, (g) => {
-      // Warm stone arches and rows of clapping spectators, behind the rail.
-      rect(g, 0xb16b4d, 0, 0, 960, 320);
-      rect(g, 0xf3d0a0, 0, 10, 960, 22);
-      for (let x = 0; x < 960; x += 120) {
-        rect(g, 0x9c573f, x + 8, 36, 100, 110);
-        pixelOval(g, 0x7e483c, x + 58, 68, 40, 34, 4);
-        rect(g, 0x7e483c, x + 18, 68, 80, 78);
-        rect(g, 0xe4b888, x + 3, 32, 12, 118);
-        // Spanish red-yellow-red flags.
-        rect(g, 0x814638, x + 26, 12, 60, 29);
-        rect(g, 0xb82332, x + 29, 14, 54, 25);
-        rect(g, 0xf3c447, x + 29, 21, 54, 11);
-      }
-      for (let row = 0; row < 3; row += 1) {
-        const y = 108 + row * 48;
-        rect(g, 0xb46f4d, 0, y + 32, 960, 17);
-        rect(g, 0xf1c695, 0, y + 32, 960, 5);
+    paintTexture(scene, `claudia.env.bullring.stands-${frame}`, 960, 90, (g) => {
+      // Transparent overlay keeps the supplied stone terraces visible.
+      for (let row = 0; row < 2; row += 1) {
+        const y = row * 34;
         for (let col = 0; col < 30; col += 1) {
           const x = col * 33 + (row % 2) * 15;
           const shirt = [0x4086a2, 0xe9ad42, 0xb54640, 0xf2e5c7, 0x618963][(col + row * 2) % 5];
@@ -934,30 +923,29 @@ function createBullringTextures(scene) {
         }
       }
       // A small brass band in a balcony: trumpets, tuba and a drum.
-      rect(g, 0x743b32, 348, 218, 264, 62);
-      rect(g, 0xefc380, 352, 222, 256, 5);
+      rect(g, 0x743b32, 348, 51, 264, 36);
+      rect(g, 0xefc380, 352, 51, 256, 4);
       for (let musician = 0; musician < 5; musician += 1) {
         const x = 370 + musician * 48;
-        rect(g, 0x263b5c, x, 236, 20, 36);
-        rect(g, 0xe7b48b, x + 3, 226, 14, 13);
-        rect(g, 0x243451, x + 1, 221, 18, 7);
-        rect(g, 0xffd166, x + 3, 223, 14, 2);
+        rect(g, 0x263b5c, x, 58, 20, 27);
+        rect(g, 0xe7b48b, x + 3, 48, 14, 13);
+        rect(g, 0x243451, x + 1, 43, 18, 7);
+        rect(g, 0xffd166, x + 3, 45, 14, 2);
         if (musician === 2) {
-          pixelOval(g, 0xffd166, x + 19, 254, 13, 14, 2);
-          pixelOval(g, 0x9e6936, x + 19, 254, 7, 8, 2);
+          pixelOval(g, 0xffd166, x + 19, 75, 13, 12, 2);
+          pixelOval(g, 0x9e6936, x + 19, 75, 7, 7, 2);
         } else if (musician === 4) {
-          rect(g, 0xf8e8c7, x + 13, 250, 22, 19);
-          rect(g, 0xc9473c, x + 13, 256, 22, 5);
+          rect(g, 0xf8e8c7, x + 13, 69, 22, 17);
+          rect(g, 0xc9473c, x + 13, 75, 22, 5);
         } else {
-          rect(g, 0xffd166, x + 13, 242 + frame, 24, 5);
-          rect(g, 0xffd166, x + 33, 238 + frame, 5, 13);
+          rect(g, 0xffd166, x + 13, 64 + frame, 24, 5);
+          rect(g, 0xffd166, x + 33, 60 + frame, 5, 13);
         }
       }
-      // Ring barrier keeps the audience clearly outside the playing area.
-      rect(g, 0x733b32, 0, 280, 960, 40);
-      rect(g, 0xc84a39, 0, 284, 960, 30);
-      rect(g, 0xf0c17c, 0, 280, 960, 7);
-      for (let x = 0; x < 960; x += 80) rect(g, 0x843d31, x, 288, 7, 28);
+      for (const x of [170, 720]) {
+        rect(g, 0xb82332, x, 42, 36, 23);
+        rect(g, 0xf3c447, x, 48, 36, 11);
+      }
     });
   }
 }
@@ -1118,8 +1106,8 @@ function buildFactory(scene, state, worldWidth) {
 }
 
 function buildBullring(scene, state) {
-  fixedImage(scene, state, 'claudia.env.bullring.sky', 0, 0, DEPTH.backdrop - 20);
-  const stands = tiledLayer(scene, state, 'claudia.env.bullring.stands-0', 130, 320, 0.85, DEPTH.scenery);
+  tiledLayer(scene, state, 'claudia.env.bullring.panorama', 0, GAME_HEIGHT, 0.85, DEPTH.backdrop - 20);
+  const stands = tiledLayer(scene, state, 'claudia.env.bullring.stands-0', 184, 90, 0.85, DEPTH.scenery);
   state.crowd = stands;
 }
 

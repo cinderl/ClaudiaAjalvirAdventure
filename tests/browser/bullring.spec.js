@@ -45,6 +45,17 @@ test('bullring is selectable and shots do not hurt bulls', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the supplied eight-frame bull animation preserves its collision body', async ({ page }) => {
+  await start(page);
+  const state = await page.evaluate(() => {
+    const bull = game.scene.getScene('BullringScene').enemies.getChildren()[0];
+    return { frames: bull._textureKeys.length, width: bull.body.width, height: bull.body.height, visualWidth: bull.width, visualHeight: bull.height, sheet: game.textures.exists('bull-running-sheet') };
+  });
+  expect(state).toEqual({ frames: 8, width: 78, height: 52, visualWidth: 128, visualHeight: 86, sheet: true });
+  const first = await page.evaluate(() => game.scene.getScene('BullringScene').enemies.getChildren()[0].texture.key);
+  await page.waitForFunction((key) => game.scene.getScene('BullringScene').enemies.getChildren()[0].texture.key !== key, first);
+});
+
 for (const touch of [false, true]) {
   test(`normal ${touch ? 'touch' : 'keyboard'} jump clears an oncoming bull`, async ({ page }) => {
     await start(page, touch ? '?touch=1' : '');
