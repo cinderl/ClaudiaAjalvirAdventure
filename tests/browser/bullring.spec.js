@@ -56,6 +56,18 @@ test('the supplied eight-frame bull animation preserves its collision body', asy
   await page.waitForFunction((key) => game.scene.getScene('BullringScene').enemies.getChildren()[0].texture.key !== key, first);
 });
 
+test('the supplied bullring background appears beneath the animated crowd', async ({ page }) => {
+  await start(page);
+  const state = await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    const panorama = scene.children.list.find((item) => item.texture?.key === 'claudia.env.bullring.panorama');
+    const crowd = scene.children.list.find((item) => item.texture?.key.startsWith('claudia.env.bullring.stands-'));
+    const ground = scene.solids.getChildren().find((item) => item.y === 450);
+    return { source: game.textures.exists('bullring-background'), panorama: !!panorama, crowd: !!crowd, groundAlpha: ground.alpha, groundEnabled: ground.body.enable };
+  });
+  expect(state).toEqual({ source: true, panorama: true, crowd: true, groundAlpha: 0, groundEnabled: true });
+});
+
 for (const touch of [false, true]) {
   test(`normal ${touch ? 'touch' : 'keyboard'} jump clears an oncoming bull`, async ({ page }) => {
     await start(page, touch ? '?touch=1' : '');
