@@ -12,10 +12,6 @@ test('bullring is selectable and shots do not hurt bulls', async ({ page }) => {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
-  await page.evaluate(() => {
-    const menu = game.scene.getScene('MenuScene');
-    menu.children.list.find((object) => object.label?.text === '›').emit('pointerup');
-  });
   await expect.poll(() => page.evaluate(() => game.scene.getScene('MenuScene').children.list.some((object) => object.label?.text.includes('Bullring')))).toBe(true);
   await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('bullring'));
   await page.waitForFunction(() => game.scene.isActive('BullringScene'));
@@ -60,12 +56,75 @@ test('the supplied bullring background appears beneath the animated crowd', asyn
   await start(page);
   const state = await page.evaluate(() => {
     const scene = game.scene.getScene('BullringScene');
-    const panorama = scene.children.list.find((item) => item.texture?.key === 'claudia.env.bullring.panorama');
-    const crowd = scene.children.list.find((item) => item.texture?.key.startsWith('claudia.env.bullring.stands-'));
+    const panorama = scene.children.list.find((item) => item.type === 'TileSprite' && item.y === 0 && item.depth === -120);
+    const crowd = scene.children.list.find((item) => item.type === 'TileSprite' && item.y === 184 && item.depth === -30);
     const ground = scene.solids.getChildren().find((item) => item.y === 450);
-    return { source: game.textures.exists('bullring-background'), panorama: !!panorama, crowd: !!crowd, groundAlpha: ground.alpha, groundEnabled: ground.body.enable };
+    return { source: game.textures.exists('bullring-background'), panorama: !!panorama && game.textures.exists('claudia.env.bullring.panorama'), crowd: !!crowd && game.textures.exists('claudia.env.bullring.stands-0'), groundAlpha: ground.alpha, groundEnabled: ground.body.enable };
   });
   expect(state).toEqual({ source: true, panorama: true, crowd: true, groundAlpha: 0, groundEnabled: true });
+});
+
+test('bulls chase from either side and stop at solid barriers', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    const bull = scene.enemies.getChildren()[0];
+    scene.enemies.getChildren().slice(1).forEach((enemy) => enemy.disableBody(true, true));
+    scene.player.respawn(1000, 450);
+    scene.player.invulnerableUntil = Infinity;
+    bull.body.reset(800, 450);
+  });
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('BullringScene').enemies.getChildren()[0].body.velocity.x)).toBeGreaterThan(0);
+  await page.evaluate(() => game.scene.getScene('BullringScene').player.respawn(650, 450));
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('BullringScene').enemies.getChildren()[0].body.velocity.x)).toBeLessThan(0);
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    scene.player.respawn(1400, 450);
+    scene.enemies.getChildren()[0].body.reset(1100, 450);
+  });
+  await page.waitForFunction(() => {
+    const scene = game.scene.getScene('BullringScene');
+    return scene.enemies.getChildren()[0].body.blocked.right;
+  }, null, { timeout: 12000 });
+  const initial = await page.evaluate(() => game.scene.getScene('BullringScene').enemies.getChildren()[0].body.right);
+  await page.waitForTimeout(1200);
+  const right = await page.evaluate(() => game.scene.getScene('BullringScene').enemies.getChildren()[0].body.right);
+  expect(initial).toBeLessThanOrEqual(1201);
+  expect(right).toBeLessThanOrEqual(1201);
+});
+
+test('a normal jump reaches a barrier and the player can safely stay above a bull', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    const bull = scene.enemies.getChildren()[0];
+    scene.enemies.getChildren().slice(1).forEach((enemy) => enemy.disableBody(true, true));
+    scene.player.respawn(1140, 450);
+    scene.player.invulnerableUntil = 0;
+    bull.body.reset(1380, 450);
+  });
+  await page.waitForFunction(() => game.scene.getScene('BullringScene').player.body.blocked.down);
+  await page.keyboard.down('Space');
+  await page.waitForFunction(() => game.scene.getScene('BullringScene').player.body.bottom < 367, null, { timeout: 12000 });
+  await page.keyboard.down('ArrowRight');
+  await page.waitForFunction(() => {
+    const player = game.scene.getScene('BullringScene').player;
+    return player.body.center.x >= 1240;
+  }, null, { timeout: 12000 });
+  await page.keyboard.up('ArrowRight');
+  await page.waitForFunction(() => {
+    const player = game.scene.getScene('BullringScene').player;
+    return player.body.blocked.down && Math.abs(player.body.bottom - 370) < 1;
+  }, null, { timeout: 12000 });
+  await page.keyboard.up('Space');
+  await page.waitForTimeout(1500);
+  const state = await page.evaluate(() => {
+    const scene = game.scene.getScene('BullringScene');
+    return { health: scene.health, bottom: scene.player.body.bottom, bullLeft: scene.enemies.getChildren()[0].body.left };
+  });
+  expect(state.health).toBe(5);
+  expect(state.bottom).toBeCloseTo(370, 0);
+  expect(state.bullLeft).toBeGreaterThanOrEqual(1309);
 });
 
 for (const touch of [false, true]) {
@@ -74,6 +133,7 @@ for (const touch of [false, true]) {
     await page.evaluate(() => {
       const scene = game.scene.getScene('BullringScene');
       const bull = scene.enemies.getChildren()[0];
+      scene.enemies.getChildren().slice(1).forEach((enemy) => enemy.disableBody(true, true));
       scene.player.respawn(750, 450);
       scene.player.invulnerableUntil = 0;
       bull.body.reset(885, 450);

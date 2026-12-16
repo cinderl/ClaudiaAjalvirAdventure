@@ -9,14 +9,14 @@ export const LEVELS = Object.freeze([
     accent: '#ffd166', difficulty: 'Gentle',
   }),
   Object.freeze({
-    id: 'factory', number: 2, name: 'The Secret Factory', shortName: 'Secret Factory',
-    scene: 'FactoryScene', description: 'Whirring machines & one very grumpy robot',
-    accent: '#70e1b2', difficulty: 'Easy +',
-  }),
-  Object.freeze({
-    id: 'bullring', number: 3, name: 'The Bullring', shortName: 'Bullring',
+    id: 'bullring', number: 2, name: 'The Bullring', shortName: 'Bullring',
     scene: 'BullringScene', description: 'Jump the bulls to the sound of the band',
     accent: '#ffd166', difficulty: 'Easy',
+  }),
+  Object.freeze({
+    id: 'factory', number: 3, name: 'The Secret Factory', shortName: 'Secret Factory',
+    scene: 'FactoryScene', description: 'Whirring machines & one very grumpy robot',
+    accent: '#70e1b2', difficulty: 'Easy +',
   }),
 ]);
 

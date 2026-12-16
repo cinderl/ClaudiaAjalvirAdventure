@@ -119,6 +119,17 @@ export class BaseLevelScene extends Phaser.Scene {
       g.fillStyle(0x536b7c).fillEllipse(11, 91, 35, 9);
       g.generateTexture('checkpoint-flag', 70, 96).clear();
     }
+    if (!this.textures.exists('bullring-barrier')) {
+      g.fillStyle(0x6d342b).fillRect(0, 0, 96, 80);
+      g.fillStyle(0xad4834).fillRect(4, 5, 88, 71);
+      for (let x = 12; x < 96; x += 23) {
+        g.fillStyle(0x873629).fillRect(x, 8, 3, 65);
+        g.fillStyle(0xd6744c).fillRect(x + 4, 10, 3, 62);
+      }
+      g.fillStyle(0xe6b875).fillRect(0, 0, 96, 8);
+      g.fillStyle(0x663c2c).fillRect(0, 70, 96, 10);
+      g.generateTexture('bullring-barrier', 96, 80).clear();
+    }
     if (!this.textures.exists('factory-cog')) {
       g.fillStyle(0x1b293c);
       for (let i = 0; i < 12; i += 1) {
@@ -134,13 +145,14 @@ export class BaseLevelScene extends Phaser.Scene {
   }
 
   addBlock(definition, moving = false, oneWay = false) {
-    const texture = `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
+    const texture = definition.kind === 'barrier' ? 'bullring-barrier' : `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
     const block = this.add.tileSprite(definition.x, definition.y, definition.width, definition.height, texture)
       .setOrigin(0, 0).setDepth(DEPTH.platform);
     // The supplied bullring panorama already includes the sand; retain this
     // ground's physics body without painting over the artwork.
     if (this.levelData.theme === 'bullring' && definition.y >= 440) block.setAlpha(0);
     block.isSolid = true;
+    block.isBullBarrier = definition.kind === 'barrier';
     block.oneWay = oneWay;
     if (moving) {
       this.movers.add(block);
@@ -331,7 +343,7 @@ export class BaseLevelScene extends Phaser.Scene {
     addFullscreenButton(this, 798, 41);
     this.checkpointText = text(this, GAME_WIDTH / 2, 99, '', 19, { color: '#70e1b2' }).setScrollFactor(0).setDepth(DEPTH.hud).setAlpha(0);
     if (this.levelData.theme === 'bullring') {
-      const hint = text(this, GAME_WIDTH / 2, 112, 'Jump over the bulls — shooting won\'t work! Hold jump to leap higher.', 18, { color: '#fff5d6' })
+      const hint = text(this, GAME_WIDTH / 2, 112, 'Bulls chase you! Jump over them or onto a barrier. Shots won\'t work.', 18, { color: '#fff5d6' })
         .setScrollFactor(0).setDepth(DEPTH.hud);
       this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
     }

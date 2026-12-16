@@ -16,4 +16,4 @@ Low tunnel clearance must be at least 62 px and less than 106 px with the curren
 
 ## Bullring encounters
 
-The bullring has a flat sand floor and separated bull patrols. Bulls are immune to player shots; hold a normal jump to clear them. Keep their 52 px collision height well below the normal jump peak, leave room between patrols, and keep checkpoints outside patrol ranges. The crowd, flags and band are non-colliding scenery; the band music follows the normal mute setting.
+The bullring has a flat sand floor and bulls that chase nearby players. Bulls are immune to player shots; hold a normal jump to clear them or reach the solid wooden barriers, which block bulls and offer a safe perch. Keep barriers within the normal jump envelope and leave safe room around checkpoint spawns. The crowd, flags and band are non-colliding scenery; the band music follows the normal mute setting.

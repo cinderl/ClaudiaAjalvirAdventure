@@ -446,6 +446,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.speed = finiteOption(options.speed, config.speed, 0);
     this.facing = Number(options.facing) === 1 ? 1 : -1;
     this.shootRange = finiteOption(options.shootRange, 500, 0);
+    this.chaseRange = finiteOption(options.chaseRange, 600, 0);
     this.patrolLeft = finiteOption(options.leftBound, this.spawnX - this.patrol);
     this.patrolRight = finiteOption(options.rightBound, this.spawnX + this.patrol);
     if (this.patrolLeft > this.patrolRight) {
@@ -541,10 +542,23 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     if (this.enemyType === 'turret') this._updateTurret(dt);
     else if (this.isBoss) this._updateBoss(dt);
+    else if (this.enemyType === 'bull') this._updateBull(dt);
     else this._updateWalking(dt);
 
     if (this._hitFlashTime > 0) this.setTintFill(WHITE);
     this._updateHealthBar();
+  }
+
+  _updateBull(dt) {
+    const target = this.scene?.player;
+    const distance = target && !target.dead ? target.x - this.x : Infinity;
+    if (Number.isFinite(distance) && Math.abs(distance) <= this.chaseRange && Math.abs(distance) > 8) {
+      this.setFacing(distance < 0 ? -1 : 1);
+      this.setVelocityX(this.facing * this.speed);
+    } else {
+      this.setVelocityX(0);
+    }
+    this._animateWalk(dt, isGrounded(this.body) && Math.abs(this.body.velocity.x) > 1);
   }
 
   _updateWalking(dt) {
