@@ -148,9 +148,9 @@ export class BaseLevelScene extends Phaser.Scene {
     const texture = definition.kind === 'barrier' ? 'bullring-barrier' : `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
     const block = this.add.tileSprite(definition.x, definition.y, definition.width, definition.height, texture)
       .setOrigin(0, 0).setDepth(DEPTH.platform);
-    // The supplied bullring panorama already includes the sand; retain this
-    // ground's physics body without painting over the artwork.
-    if (this.levelData.theme === 'bullring' && definition.y >= 440) block.setAlpha(0);
+    // Supplied panoramas already include the arena floor; retain its physics
+    // body without painting over the artwork.
+    if ((this.levelData.theme === 'bullring' || this.levelData.theme === 'square') && definition.y >= 440) block.setAlpha(0);
     block.isSolid = true;
     block.isBullBarrier = definition.kind === 'barrier';
     block.oneWay = oneWay;
@@ -201,6 +201,8 @@ export class BaseLevelScene extends Phaser.Scene {
       const enemy = createEnemy(this, type, x, y, options || {});
       enemy.isSolid = false;
       this.enemies.add(enemy);
+      // Adding an existing sprite to an Arcade group reapplies group defaults.
+      if (enemy.config.flying) enemy.body.setAllowGravity(false);
     });
     this.boss = this.enemies.getChildren().find((enemy) => enemy.isBoss);
   }
@@ -216,6 +218,9 @@ export class BaseLevelScene extends Phaser.Scene {
 
   buildGoal() {
     const { x, y } = this.levelData.goal;
+    const survivalDurationMs = Math.max(0, this.levelData.survivalDurationMs || 0);
+    this.survivalRemainingMs = survivalDurationMs;
+    this.goalUnlocked = survivalDurationMs === 0;
     const g = this.add.graphics().setDepth(DEPTH.platform);
     const factory = this.levelData.theme === 'factory';
     g.fillStyle(factory ? 0x26374c : 0x704c38).fillRoundedRect(x - 45, y - 10, 90, 108, 10);
@@ -228,6 +233,30 @@ export class BaseLevelScene extends Phaser.Scene {
     this.physics.add.existing(this.goal, true);
     this.goal.isSolid = false;
     this.goalLabel = text(this, x, y - 35, this.levelData.theme === 'countryside' ? 'PICNIC!' : 'EXIT', 18, { color: '#ffd166' }).setDepth(DEPTH.platform);
+    if (!this.goalUnlocked) {
+      this.goalImage.setVisible(false);
+      this.goalLabel.setVisible(false);
+      this.goal.body.enable = false;
+    }
+  }
+
+  updateSurvival(delta) {
+    if (!this.levelData.survivalDurationMs || this.goalUnlocked || this.player.dead) return;
+    this.survivalRemainingMs = Math.max(0, this.survivalRemainingMs - delta);
+    const seconds = Math.ceil(this.survivalRemainingMs / 1000);
+    const label = `STORKS · SURVIVE ${seconds}s`;
+    if (this.survivalText?.text !== label) this.survivalText?.setText(label);
+    if (this.survivalRemainingMs > 0) return;
+
+    this.goalUnlocked = true;
+    this.goal.body.enable = true;
+    this.goalImage.setVisible(true).setAlpha(0);
+    this.goalLabel.setVisible(true).setAlpha(0);
+    this.tweens.add({ targets: [this.goalImage, this.goalLabel], alpha: 1, duration: 350 });
+    this.survivalText?.setText('EXIT OPEN · Reach the door!').setColor('#70e1b2');
+    this.effects.burst(this.goal.x, this.goal.y, 0x70e1b2, 24);
+    this.audio.play('checkpoint');
+    this.cameras.main.flash(180, 112, 225, 178);
   }
 
   buildConveyorsAndHazards() {
@@ -316,6 +345,7 @@ export class BaseLevelScene extends Phaser.Scene {
       if (hazard.isCog || hazard.active) this.player.takeDamage(1, hazard.x);
     });
     this.physics.add.overlap(this.player, this.goal, () => {
+      if (!this.goalUnlocked) return;
       if (this.boss?.active && !this.boss.isDefeated) {
         if (!this.bossMessage || this.time.now > this.bossMessageUntil) {
           this.bossMessageUntil = this.time.now + 1800;
@@ -347,6 +377,13 @@ export class BaseLevelScene extends Phaser.Scene {
         .setScrollFactor(0).setDepth(DEPTH.hud);
       this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
     }
+    if (this.levelData.survivalDurationMs) {
+      this.survivalText = text(this, GAME_WIDTH / 2, 99, `STORKS · SURVIVE ${Math.ceil(this.survivalRemainingMs / 1000)}s`, 22, { color: '#ffd166' })
+        .setScrollFactor(0).setDepth(DEPTH.hud);
+      const hint = text(this, GAME_WIDTH / 2, 130, 'They follow you! Dodge their eggs — shots won\'t stop them.', 17, { color: '#fff5d6' })
+        .setScrollFactor(0).setDepth(DEPTH.hud);
+      this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
+    }
     this.updateHud();
   }
 
@@ -366,6 +403,7 @@ export class BaseLevelScene extends Phaser.Scene {
   update(time, delta) {
     if (!this.player || this.finished) return;
     this.player.update(time, delta);
+    this.updateSurvival(delta);
     this.environment.update(time, delta);
     this.movingPlatforms.forEach((platform) => {
       const def = platform.moving;

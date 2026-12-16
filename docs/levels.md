@@ -17,3 +17,7 @@ Low tunnel clearance must be at least 62 px and less than 106 px with the curren
 ## Bullring encounters
 
 The bullring has a flat sand floor and bulls that chase nearby players. Bulls are immune to player shots; hold a normal jump to clear them or reach the solid wooden barriers, which block bulls and offer a safe perch. Keep barriers within the normal jump envelope and leave safe room around checkpoint spawns. The crowd, flags and band are non-colliding scenery; the band music follows the normal mute setting.
+
+## The square
+
+The square is a single-screen survival arena using the embedded church and trees artwork. Flying storks follow Claudia and launch falling eggs; they are immune to shots, so keep moving to avoid them. Survive 60 seconds of active play for the exit to appear, then reach the door. Pausing freezes the countdown; restarting or retrying starts the full minute again.

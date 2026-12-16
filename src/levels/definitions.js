@@ -122,3 +122,24 @@ export const BULLRING = {
     [4050, 395], [4410, 395], [4560, 330], [4750, 320], [4930, 330],
   ],
 };
+
+// A compact survival arena: the exit appears only after a full active minute.
+export const SQUARE = {
+  id: 'square', theme: 'square', width: 960, killY: 620,
+  spawn: { x: 120, y: 478 }, goal: { x: 840, y: 383 },
+  survivalDurationMs: 60000,
+  ground: [{ x: 0, y: 480, width: 960, height: 60, kind: 'paving' }],
+  platforms: [],
+  obstacles: [],
+  movingPlatforms: [],
+  checkpoints: [{ x: 120, y: 478 }],
+  enemies: [
+    ['stork', 310, 185, { initialShotDelay: 1200, speed: 100 }],
+    ['stork', 590, 145, { initialShotDelay: 2100, speed: 110 }],
+    ['stork', 825, 205, { initialShotDelay: 3000, speed: 105 }],
+  ],
+  collectibles: [
+    [230, 425], [350, 425], [470, 425], [590, 425], [710, 425],
+    [290, 345], [410, 330], [530, 345], [650, 330], [770, 345],
+  ],
+};

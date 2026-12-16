@@ -117,6 +117,10 @@ async function clickCanvasPoint(page, point) {
 }
 
 async function clickLevelChoice(page, level) {
+  for (let pageIndex = 0; pageIndex < Math.ceil(LEVELS.length / 2); pageIndex += 1) {
+    if (labelForLevel(await visibleLabels(page, MENU_SCENE), level)) break;
+    await clickCanvasPoint(page, { x: 623, y: 274 });
+  }
   await expect.poll(async () => {
     const labels = await visibleLabels(page, MENU_SCENE);
     return Boolean(labelForLevel(labels, level));
@@ -309,15 +313,21 @@ test('starting Play requests fullscreen', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
 });
 
-test('main menu shows a Play control and both registered level choices', async ({ page }) => {
+test('main menu shows a Play control and all registered level choices', async ({ page }) => {
   await openMenu(page);
 
-  const labels = await visibleLabels(page, MENU_SCENE);
+  let labels = await visibleLabels(page, MENU_SCENE);
   expect(labels.some(isPlayLabel)).toBe(true);
-  for (const level of LEVELS) {
-    expect(labelForLevel(labels, level), `Missing menu choice for ${level.name}`).toBeTruthy();
+  const allLabels = [...labels];
+  for (let pageIndex = 1; pageIndex < Math.ceil(LEVELS.length / 2); pageIndex += 1) {
+    await clickCanvasPoint(page, { x: 623, y: 274 });
+    labels = await visibleLabels(page, MENU_SCENE);
+    allLabels.push(...labels);
   }
-  expect(labels.some((label) => /\bLOCKED\b|🔒/i.test(label.text))).toBe(false);
+  for (const level of LEVELS) {
+    expect(labelForLevel(allLabels, level), `Missing menu choice for ${level.name}`).toBeTruthy();
+  }
+  expect(allLabels.some((label) => /\bLOCKED\b|🔒/i.test(label.text))).toBe(false);
 });
 
 for (const level of LEVELS) {

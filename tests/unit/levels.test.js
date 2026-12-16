@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COUNTRYSIDE, FACTORY, BULLRING } from '../../src/levels/definitions.js';
+import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE } from '../../src/levels/definitions.js';
 import { LEVELS } from '../../src/levels/registry.js';
 import { PLAYER_PHYSICS } from '../../src/core/constants.js';
 
@@ -41,6 +41,21 @@ for (const level of [COUNTRYSIDE, FACTORY]) {
 test('factory has a boss and conveyor belts', () => {
   assert.ok(FACTORY.enemies.some(([type]) => type === 'boss'));
   assert.ok(FACTORY.conveyors.length >= 2);
+});
+
+test('square is a one-minute, single-screen stork survival arena', () => {
+  assert.ok(LEVELS.some((entry) => entry.id === SQUARE.id && entry.scene === 'SquareScene'));
+  assert.equal(SQUARE.survivalDurationMs, 60000);
+  assert.equal(SQUARE.width, 960);
+  assert.deepEqual(SQUARE.checkpoints, [SQUARE.spawn]);
+  assert.deepEqual(SQUARE.ground.map(({ x, y, width }) => [x, y, width]), [[0, 480, SQUARE.width]]);
+  assert.equal(SQUARE.platforms.length, 0);
+  assert.equal(SQUARE.obstacles.length, 0);
+  assert.equal(SQUARE.movingPlatforms.length, 0);
+  assert.ok(SQUARE.enemies.length >= 3);
+  assert.ok(SQUARE.enemies.every(([type]) => type === 'stork'));
+  assert.ok(SQUARE.goal.x > SQUARE.spawn.x && SQUARE.goal.x < SQUARE.width);
+  assert.equal(SQUARE.goal.y + 97, SQUARE.ground[0].y);
 });
 
 test('bullring has reachable barriers and space between bull encounters', () => {

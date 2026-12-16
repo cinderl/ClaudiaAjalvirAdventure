@@ -955,7 +955,7 @@ function ensureTextures(scene, theme) {
   if (initialized?.has(theme)) return;
   if (theme === 'countryside') createCountrysideTextures(scene);
   else if (theme === 'factory') createFactoryTextures(scene);
-  else createBullringTextures(scene);
+  else if (theme === 'bullring') createBullringTextures(scene);
   if (!initialized) {
     initialized = new Set();
     TEXTURE_SETS.set(scene.textures, initialized);
@@ -1111,16 +1111,25 @@ function buildBullring(scene, state) {
   state.crowd = stands;
 }
 
+function buildSquare(scene, state) {
+  // The square is one screen wide, so the supplied artwork can stay fixed and
+  // fill the arena without cropping or repeating the church and trees.
+  fixedImage(scene, state, 'intro-church', 0, 0, DEPTH.backdrop - 20)
+    .setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
+  fixedImage(scene, state, 'intro-trees-overlay', 0, 0, DEPTH.backdrop - 19)
+    .setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
+}
+
 /**
  * Creates a non-colliding procedural parallax environment. Call update from the
  * scene's update loop; shutdown cleans up automatically, or call destroy early.
  * @param {Phaser.Scene} scene Scene that owns the display objects and textures.
- * @param {'countryside'|'factory'|'bullring'} theme Environment palette and scenery set.
+ * @param {'countryside'|'factory'|'bullring'|'square'} theme Environment palette and scenery set.
  * @param {number} worldWidth Level width used to distribute foreground details.
  * @returns {{update(time: number, delta: number): void, destroy(): void}}
  */
 export function createEnvironment(scene, theme, worldWidth) {
-  if (theme !== 'countryside' && theme !== 'factory' && theme !== 'bullring') {
+  if (!['countryside', 'factory', 'bullring', 'square'].includes(theme)) {
     throw new Error(`Unknown environment theme: ${theme}`);
   }
 
@@ -1138,7 +1147,8 @@ export function createEnvironment(scene, theme, worldWidth) {
   ensureTextures(scene, theme);
   if (theme === 'countryside') buildCountryside(scene, state, width);
   else if (theme === 'factory') buildFactory(scene, state, width);
-  else buildBullring(scene, state);
+  else if (theme === 'bullring') buildBullring(scene, state);
+  else buildSquare(scene, state);
 
   function destroy() {
     if (destroyed) return;

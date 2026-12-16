@@ -18,6 +18,11 @@ export const LEVELS = Object.freeze([
     scene: 'FactoryScene', description: 'Whirring machines & one very grumpy robot',
     accent: '#70e1b2', difficulty: 'Easy +',
   }),
+  Object.freeze({
+    id: 'square', number: 4, name: 'The Square', shortName: 'The Square',
+    scene: 'SquareScene', description: 'Dodge the storks until the exit appears',
+    accent: '#ffd166', difficulty: 'Survival',
+  }),
 ]);
 
 export function getLevel(id) {

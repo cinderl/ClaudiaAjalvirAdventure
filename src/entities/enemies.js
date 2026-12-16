@@ -11,6 +11,7 @@ const WHITE = 0xffffff;
 
 const TEXTURE_PREFIX = 'claudia-ajalvir-enemy';
 const PROJECTILE_TEXTURE = `${TEXTURE_PREFIX}-projectile`;
+const STORK_PROJECTILE_TEXTURE = `${TEXTURE_PREFIX}-stork-drop`;
 const SCENE_SHUTDOWN = 'shutdown';
 
 const ENEMY_CONFIG = Object.freeze({
@@ -29,6 +30,12 @@ const ENEMY_CONFIG = Object.freeze({
     bodyWidth: 78, bodyHeight: 52, frames: 8, animationMs: 90,
     projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
     immuneToShots: true,
+  }),
+  stork: Object.freeze({
+    health: 1, speed: 105, score: 0, width: 128, height: 86,
+    bodyWidth: 72, bodyHeight: 40, frames: 2, animationMs: 145,
+    projectileSpeed: 245, cooldown: 2700, initialCooldown: 1500, muzzleY: -8,
+    immuneToShots: true, flying: true,
   }),
   turret: Object.freeze({
     health: 3, speed: 0, score: 225, width: 72, height: 88,
@@ -175,6 +182,49 @@ function drawBeetle(graphics, frame) {
   rect(graphics, CORAL, 55, 38, 5, 3, 0.7);
   rect(graphics, INK, 60, 41, 7, 2);
   rect(graphics, 0xa8764e, 69, 35, 4, 4);
+}
+
+function drawStork(graphics, frame) {
+  // Long legs trail behind the white body; the two silhouettes flap in flight.
+  poly(graphics, INK, [[53, 51], [15, 67], [9, 66], [12, 61], [49, 44]]);
+  poly(graphics, 0xe98b4b, [[49, 51], [15, 64], [12, 63], [48, 47]]);
+  poly(graphics, INK, [[56, 56], [27, 75], [20, 76], [23, 70], [51, 49]]);
+  poly(graphics, 0xe98b4b, [[52, 55], [26, 72], [23, 72], [50, 52]]);
+
+  const wing = frame === 0
+    ? [[66, 46], [42, 7], [35, 3], [34, 13], [44, 39], [53, 53]]
+    : [[66, 41], [42, 72], [34, 81], [32, 70], [43, 43], [54, 34]];
+  poly(graphics, INK, wing);
+  const innerWing = frame === 0
+    ? [[64, 43], [43, 10], [39, 8], [40, 16], [48, 38], [55, 47]]
+    : [[63, 42], [43, 69], [38, 75], [38, 67], [47, 44], [55, 39]];
+  poly(graphics, WHITE, innerWing);
+  const wingTip = frame === 0
+    ? [[42, 7], [35, 3], [34, 13], [39, 25], [45, 20]]
+    : [[42, 72], [34, 81], [32, 70], [36, 58], [43, 62]];
+  poly(graphics, 0x26374c, wingTip);
+
+  poly(graphics, INK, [[37, 40], [46, 30], [65, 26], [81, 29], [94, 39], [96, 49], [85, 59], [61, 63], [43, 58], [36, 50]]);
+  poly(graphics, CREAM, [[42, 41], [49, 34], [65, 31], [79, 33], [89, 40], [91, 48], [82, 54], [61, 58], [46, 54], [41, 49]]);
+  poly(graphics, WHITE, [[48, 36], [64, 32], [78, 35], [82, 40], [59, 43], [45, 48]]);
+  poly(graphics, 0x26374c, [[42, 49], [59, 53], [82, 49], [82, 55], [61, 58], [46, 54]]);
+
+  // S-shaped neck, face and unmistakable long orange bill.
+  poly(graphics, INK, [[78, 41], [82, 27], [88, 17], [98, 13], [108, 17], [112, 26], [107, 35], [96, 37], [91, 49]]);
+  poly(graphics, WHITE, [[83, 40], [86, 28], [91, 20], [98, 18], [105, 20], [107, 26], [103, 31], [92, 32], [87, 45]]);
+  poly(graphics, INK, [[106, 23], [127, 28], [127, 31], [105, 32]]);
+  poly(graphics, 0xf29a4a, [[107, 26], [124, 29], [107, 30]]);
+  rect(graphics, WHITE, 99, 21, 6, 6);
+  rect(graphics, INK, 102, 22, 3, 4);
+  rect(graphics, 0xef7671, 94, 29, 5, 2, 0.6);
+}
+
+function drawStorkDrop(graphics) {
+  poly(graphics, INK, [[7, 0], [11, 0], [14, 4], [17, 10], [17, 15], [14, 20], [9, 22], [4, 20], [1, 15], [1, 10], [4, 4]]);
+  poly(graphics, CREAM, [[7, 3], [10, 3], [12, 6], [14, 11], [14, 15], [12, 18], [9, 19], [6, 18], [4, 14], [4, 10], [6, 6]]);
+  rect(graphics, WHITE, 7, 5, 3, 6, 0.8);
+  rect(graphics, YELLOW, 10, 13, 3, 3);
+  rect(graphics, 0xe9b878, 6, 15, 2, 2);
 }
 
 function drawTurret(graphics) {
@@ -382,6 +432,9 @@ function ensureEnemyTextures(scene) {
   if (!scene.textures.exists(PROJECTILE_TEXTURE)) {
     jobs.push({ type: 'projectile', key: PROJECTILE_TEXTURE, width: 16, height: 16 });
   }
+  if (!scene.textures.exists(STORK_PROJECTILE_TEXTURE)) {
+    jobs.push({ type: 'storkProjectile', key: STORK_PROJECTILE_TEXTURE, width: 18, height: 22 });
+  }
   if (!jobs.length) return;
 
   const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
@@ -397,9 +450,11 @@ function ensureEnemyTextures(scene) {
       graphics.clear();
       if (job.type === 'sprout') drawSprout(graphics, job.frame);
       else if (job.type === 'beetle') drawBeetle(graphics, job.frame);
+      else if (job.type === 'stork') drawStork(graphics, job.frame);
       else if (job.type === 'turret') drawTurret(graphics);
       else if (job.type === 'brute') drawBrute(graphics, job.frame);
       else if (job.type === 'boss') drawBoss(graphics, job.frame);
+      else if (job.type === 'storkProjectile') drawStorkDrop(graphics);
       else drawProjectile(graphics);
 
       const width = job.config?.width ?? job.width;
@@ -483,6 +538,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.body.setMaxVelocity(500, 900);
     this.body.enable = true;
     if (config.stationary) this.body.setImmovable(true);
+    if (config.flying) {
+      this.body.setAllowGravity(false);
+      this.setCollideWorldBounds(true);
+    }
     this.setVelocityX(this.facing * this.speed);
 
     if (this.maxHealth >= 6) this._createHealthBar();
@@ -543,6 +602,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (this.enemyType === 'turret') this._updateTurret(dt);
     else if (this.isBoss) this._updateBoss(dt);
     else if (this.enemyType === 'bull') this._updateBull(dt);
+    else if (this.enemyType === 'stork') this._updateStork(dt);
     else this._updateWalking(dt);
 
     if (this._hitFlashTime > 0) this.setTintFill(WHITE);
@@ -561,6 +621,40 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.setVelocityX(0);
     }
     this._animateWalk(dt, isGrounded(this.body) && Math.abs(this.body.velocity.x) > 1);
+  }
+
+  _updateStork(dt) {
+    const target = this.scene?.player;
+    const canFollow = target && target.active !== false && !target.dead
+      && Number.isFinite(target.x) && Number.isFinite(target.y);
+
+    if (canFollow) {
+      const bounds = this.scene.physics.world.bounds;
+      const desiredX = Phaser.Math.Clamp(target.x, bounds.left + 65, bounds.right - 65);
+      const targetCenterY = target.body?.center?.y ?? target.y - 50;
+      const desiredY = Phaser.Math.Clamp(targetCenterY - 190, 130, 285);
+      const dx = desiredX - this.x;
+      const dy = desiredY - this.y;
+      this.setVelocityX(Phaser.Math.Clamp(dx * 2.2, -this.speed, this.speed));
+      this.setVelocityY(Phaser.Math.Clamp(dy * 2, -82, 82));
+      if (Math.abs(dx) > 7) this.setFacing(dx < 0 ? -1 : 1);
+
+      this._attackTime -= dt;
+      if (this._attackTime <= 0) {
+        this._attackTime = this._dropAtPlayer(target) ? this.config.cooldown : 200;
+      }
+    } else {
+      this.setVelocity(0, 0);
+      this._attackTime = 200;
+    }
+
+    this._animationTime += dt;
+    if (this._animationTime >= this.config.animationMs) {
+      this._animationTime %= this.config.animationMs;
+      this._animationFrame = (this._animationFrame + 1) % this._textureKeys.length;
+      this.setTexture(this._textureKeys[this._animationFrame]);
+    }
+    this.setFlipX(this.facing < 0);
   }
 
   _updateWalking(dt) {
@@ -737,6 +831,43 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     return target.distance <= this.shootRange ? target : null;
   }
 
+  _dropAtPlayer(player) {
+    const projectiles = this.scene?.enemyProjectiles;
+    if (!player || !projectiles || typeof projectiles.get !== 'function') return false;
+
+    const startX = this.x + this.facing * 10;
+    const startY = this.y + this.config.muzzleY;
+    const projectile = projectiles.get(startX, startY, STORK_PROJECTILE_TEXTURE);
+    if (!projectile) return false;
+
+    projectile.setTexture(STORK_PROJECTILE_TEXTURE);
+    projectile.setActive(true);
+    projectile.setVisible(true);
+    projectile.setPosition(startX, startY);
+    projectile.setAlpha(1);
+    projectile.setScale(1);
+    projectile.setRotation(0);
+    projectile.clearTint();
+    projectile.setDepth(DEPTH.projectile);
+    projectile.enableBody(true, startX, startY, true, true);
+    projectile.body.setAllowGravity(false);
+    projectile.body.setSize(14, 18);
+    projectile.body.setOffset(2, 2);
+    projectile.body.reset(startX, startY);
+
+    // Lead Claudia slightly, but cap the sideways speed so a moving player can
+    // always read the falling egg and dodge it.
+    const targetFeetY = player.body?.bottom ?? player.y;
+    const flightSeconds = Phaser.Math.Clamp((targetFeetY - startY) / this.config.projectileSpeed, 0.35, 1.4);
+    const predictedX = player.x + (player.body?.velocity?.x || 0) * 0.28;
+    const velocityX = Phaser.Math.Clamp((predictedX - startX) / flightSeconds, -190, 190);
+    projectile.setVelocity(velocityX, this.config.projectileSpeed);
+    projectile.spawnedAt = this.scene.time.now;
+    projectile.isStorkDrop = true;
+    this.scene?.audio?.play?.('enemyShoot');
+    return true;
+  }
+
   _shootAtPlayer(existingTarget = null) {
     const target = existingTarget || this._getPlayerTarget();
     const projectiles = this.scene?.enemyProjectiles;
@@ -749,6 +880,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const projectile = projectiles.get(startX, startY, PROJECTILE_TEXTURE);
     if (!projectile) return false;
 
+    projectile.setTexture(PROJECTILE_TEXTURE);
     projectile.setActive(true);
     projectile.setVisible(true);
     projectile.setPosition(startX, startY);
@@ -774,6 +906,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.setVelocity(dx * speed, dy * speed);
     projectile.setRotation(Math.atan2(dy, dx));
     projectile.spawnedAt = this.scene.time.now;
+    projectile.isStorkDrop = false;
     // Lifespan/off-screen cleanup intentionally belongs to BaseLevel's group.
     this.scene?.audio?.play?.('enemyShoot');
     return true;
@@ -879,6 +1012,12 @@ export class BullEnemy extends Enemy {
   }
 }
 
+export class StorkEnemy extends Enemy {
+  constructor(scene, x, y, options = {}) {
+    super(scene, 'stork', x, y, options);
+  }
+}
+
 export class TurretEnemy extends Enemy {
   constructor(scene, x, y, options = {}) {
     super(scene, 'turret', x, y, options);
@@ -901,6 +1040,7 @@ const ENEMY_CLASSES = Object.freeze({
   sprout: SproutEnemy,
   beetle: BeetleEnemy,
   bull: BullEnemy,
+  stork: StorkEnemy,
   turret: TurretEnemy,
   brute: BruteEnemy,
   boss: BossEnemy,
@@ -911,7 +1051,7 @@ export function createEnemy(scene, type, x, y, options = {}) {
   const normalizedType = typeof type === 'string' ? type.toLowerCase() : type;
   const EnemyClass = ENEMY_CLASSES[normalizedType];
   if (!EnemyClass) {
-    throw new RangeError(`Unknown enemy type "${type}". Expected sprout, beetle, bull, turret, brute, or boss.`);
+    throw new RangeError(`Unknown enemy type "${type}". Expected sprout, beetle, bull, stork, turret, brute, or boss.`);
   }
   return new EnemyClass(scene, x, y, options);
 }

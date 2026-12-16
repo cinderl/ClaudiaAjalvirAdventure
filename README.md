@@ -1,6 +1,6 @@
 # Claudia's Ajalvir Adventure
 
-An original, friendly side-scrolling arcade platformer built with Phaser 3. Explore the countryside, bullring and secret factory as Claudia, collect stars, and take on colourful original enemies. All levels are available immediately; checkpoints and unlimited retries keep the adventure approachable.
+An original, friendly side-scrolling arcade platformer built with Phaser 3. Explore the countryside, bullring, secret factory and village square as Claudia, collect stars, and take on colourful original enemies. All levels are available immediately; checkpoints and unlimited retries keep the adventure approachable.
 
 ## Play
 
@@ -31,6 +31,8 @@ Press crouch again or jump to stand. Hold jump briefly for a lower jump. Jumping
 
 Choose a level on the title screen, or use Continue to return to the most recently selected level and its saved checkpoint. Health is restored on retry. The game stores progress, best scores, checkpoints and mute preference in local storage where available; blocked storage falls back to the current session. Score and collected stars are session-only and reset when starting from the menu or reloading.
 
+In the square, dodge the pursuing storks and their falling eggs for 60 seconds, then reach the exit door. The storks cannot be defeated with shots, and the countdown pauses when the game is paused.
+
 ## Development and tests
 
 ```sh
@@ -41,6 +43,6 @@ docker compose up -d
 npm run test:e2e                 # tests the Nginx-served release on port 3344
 ```
 
-`npm run prepare:art` regenerates Claudia's embedded idle/action frames from `claudiapixelart.jpg` and the eight running frames from `ClaudiaRunning.jpg`. The normal build runs it automatically. The intro also embeds `church.jpg` and `trees.jpg` at build time; these images are not fetched at runtime. The playable world, effects and audio are generated in code.
+`npm run prepare:art` regenerates Claudia's embedded idle/action frames from `claudiapixelart.jpg` and the eight running frames from `ClaudiaRunning.jpg`. The normal build runs it automatically. The intro and square also embed `church.jpg` and `trees.jpg` at build time; these images are not fetched at runtime. Other scenery, effects and audio are generated in code.
 
 See [architecture](docs/architecture.md), [physics](docs/physics.md), [adding levels](docs/levels.md), [art and audio](docs/art-and-audio.md), and [testing](docs/testing.md).
