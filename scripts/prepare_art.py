@@ -27,6 +27,12 @@ POSES = {
     'side': (1491, 996, 1704, 1354),
 }
 
+# The running poses are not evenly spaced. These boundaries fall in the black
+# gaps between poses (including their shadows), rather than cutting the sheet
+# into eight equal cells and including pieces of neighboring hair or shoes.
+RUNNING_BOUNDARIES = (0, 289, 523, 770, 1006, 1249, 1482, 1734, 2048)
+RUNNING_SHEET_SIZE = (2048, 512)
+
 
 def remove_black_matte(image):
     """Flood only neutral dark pixels connected to the crop's outer edge.
@@ -79,11 +85,10 @@ def main():
     if not RUNNING_SOURCE.exists():
         raise SystemExit(f'Missing running sprite sheet: {RUNNING_SOURCE}')
     running_sheet = Image.open(RUNNING_SOURCE)
-    if running_sheet.width % 8 != 0:
-        raise SystemExit(f'Running sprite sheet width must divide into 8 frames: {running_sheet.size}')
-    frame_width = running_sheet.width // 8
-    for index in range(8):
-        frame = remove_black_matte(running_sheet.crop((index * frame_width, 0, (index + 1) * frame_width, running_sheet.height)))
+    if running_sheet.size != RUNNING_SHEET_SIZE:
+        raise SystemExit(f'Running sprite sheet size changed; review crop boundaries: {running_sheet.size}')
+    for index, (left, right) in enumerate(zip(RUNNING_BOUNDARIES, RUNNING_BOUNDARIES[1:])):
+        frame = remove_black_matte(running_sheet.crop((left, 0, right, running_sheet.height)))
         buffer = io.BytesIO()
         frame.save(buffer, format='PNG', optimize=True)
         name = f'run{index + 1}'

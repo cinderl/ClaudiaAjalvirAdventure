@@ -403,8 +403,8 @@ test('jump works when pressed while crouched', async ({ page }) => {
   await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
     scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
-    // The low tunnel prevents the standing body from expanding during launch.
-    scene.player.respawn(2500, 450);
+    // Open ground lets the player expand after launching from the crouched pose.
+    scene.player.respawn(300, 450);
   });
   await page.waitForFunction(() => {
     const player = game.scene.getScene('CountrysideScene').player;
@@ -416,8 +416,10 @@ test('jump works when pressed while crouched', async ({ page }) => {
   try {
     await page.waitForFunction(() => {
       const player = game.scene.getScene('CountrysideScene').player;
-      return player.body.velocity.y < -680 && player.body.height === 62;
+      return player.body.velocity.y < -700;
     });
+    await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.height)).toBe(106);
+    await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.bottom < 300);
   } finally {
     await page.keyboard.up('Space');
     await page.keyboard.up('ArrowDown');
