@@ -22,12 +22,12 @@ The build writes the complete playable `index.html` and an identical `dist/index
 | --- | --- | --- |
 | Move | Left / Right | Arrow buttons |
 | Jump | Up / Space | ▲ |
-| Crouch | Down | ▼ (beside jump) |
+| Toggle crouch | Down | ▼ (beside jump) |
 | Shoot | Z / X | ★ |
 | Pause | Escape | Pause button in HUD |
 | Fullscreen | F | Fullscreen button in menu and HUD |
 
-Hold jump briefly for a lower jump. Jumping from crouch gives Claudia extra height; beneath a low ceiling she keeps her smaller collision body until there's room to stand. Starting a level requests fullscreen; browsers require this to follow a user action, so it begins when Play or a level choice is activated. Use the sound button to mute; browsers start audio only after a user gesture. Touch controls appear on touch devices; add `?touch=1` to force them for testing. Add `?debug=1` to display Arcade Physics bodies. Landscape orientation is recommended on phones.
+Press crouch again or jump to stand. Hold jump briefly for a lower jump. Jumping from crouch gives Claudia extra height; beneath a low ceiling she keeps her smaller collision body until there's room to stand. Starting a level requests fullscreen; browsers require this to follow a user action, so it begins when Play or a level choice is activated. Use the sound button to mute; browsers start audio only after a user gesture. Touch controls appear on touch devices; add `?touch=1` to force them for testing. Add `?debug=1` to display Arcade Physics bodies. Landscape orientation is recommended on phones.
 
 Choose either level on the title screen, or use Continue to return to the most recently selected level and its saved checkpoint. Health is restored on retry. The game stores progress, best scores, checkpoints and mute preference in local storage where available; blocked storage falls back to the current session. Score and collected stars are session-only and reset when starting from the menu or reloading.
 

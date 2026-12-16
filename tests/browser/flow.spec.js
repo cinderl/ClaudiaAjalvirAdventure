@@ -45,13 +45,14 @@ test('checkpoint persists through reload and Continue resumes there', async ({ p
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.x)).toBeGreaterThan(1900);
 });
 
-test('releasing crouch under a solid tunnel cannot expand the body', async ({ page }) => {
+test('toggling crouch off under a solid tunnel waits for clearance', async ({ page }) => {
   await start(page);
   await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
   await page.keyboard.down('ArrowDown');
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(true);
   await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(2550, 450));
   await page.keyboard.up('ArrowDown');
+  await page.keyboard.press('ArrowDown', { delay: 150 });
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(true);
   await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(2800, 450));
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(false);

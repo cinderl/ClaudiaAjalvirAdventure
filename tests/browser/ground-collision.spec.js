@@ -99,6 +99,7 @@ test('walking while crouched under a tunnel keeps the body below the ceiling and
   try {
     await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.x > 2520, null, { timeout: 12000 });
     await page.keyboard.up('ArrowDown');
+    await page.keyboard.press('ArrowDown', { delay: 150 });
     await page.waitForTimeout(250);
     const state = await page.evaluate(() => {
       const p = game.scene.getScene('CountrysideScene').player;
@@ -185,6 +186,38 @@ test('touch crouch and jump do not push Claudia below solid ground', async ({ br
     const samples = await page.evaluate(() => game.scene.getScene('CountrysideScene').collisionSamples);
     expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(450.5);
     expect(Math.min(...samples.map((s) => s.health))).toBe(5);
+  } finally {
+    await context.close();
+  }
+});
+
+test('touch crouch toggles on each tap and jump clears it', async ({ browser }) => {
+  test.setTimeout(45000);
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  try {
+    await page.goto('/?touch=1');
+    await page.waitForFunction(() => game.scene.isActive('MenuScene'));
+    await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
+    await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
+    const cdp = await context.newCDPSession(page);
+    const tap = async (input) => {
+      const bounds = await page.locator(`[data-input="${input}"]`).boundingBox();
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2, id: 1 }] });
+      await page.waitForTimeout(200);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const crouched = () => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched);
+    await tap('crouch');
+    await expect.poll(crouched).toBe(true);
+    await page.waitForTimeout(300);
+    expect(await crouched()).toBe(true);
+    await tap('crouch');
+    await expect.poll(crouched).toBe(false);
+    await tap('crouch');
+    await expect.poll(crouched).toBe(true);
+    await tap('jump');
+    await expect.poll(crouched).toBe(false);
   } finally {
     await context.close();
   }

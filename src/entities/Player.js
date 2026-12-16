@@ -13,6 +13,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.controls = scene.controls;
     this.facing = 1;
     this.crouched = false;
+    this.wantsCrouch = false;
     this.grounded = false;
     this.lastGroundedAt = -10000;
     this.bufferedJumpAt = -10000;
@@ -71,9 +72,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.setVelocityY(-P.jumpCutVelocity);
     }
 
-    const wantsCrouch = this.controls.crouch && this.grounded;
-    if (wantsCrouch && !this.crouched) this.setCrouched(true);
-    if (!this.controls.crouch && this.crouched && this.canStand()) this.setCrouched(false);
+    if (this.controls.consumeCrouchPresses() % 2 && (this.grounded || this.wantsCrouch)) this.wantsCrouch = !this.wantsCrouch;
+    if (this.wantsCrouch && this.grounded && !this.crouched) this.setCrouched(true);
+    if (!this.wantsCrouch && this.crouched && this.canStand()) this.setCrouched(false);
 
     const direction = Number(this.controls.right) - Number(this.controls.left);
     const acceleration = this.grounded ? P.groundAcceleration : P.airAcceleration;
@@ -84,6 +85,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     if (canUseBufferedJump(this.bufferedJumpAt, this.lastGroundedAt, time, P.jumpBufferMs, P.coyoteMs)) {
       const jumpVelocity = this.crouched ? P.crouchJumpVelocity : P.jumpVelocity;
+      this.wantsCrouch = false;
       // Jump even if a low ceiling prevents standing: keep the crouched hitbox
       // until there's enough clearance to expand it safely.
       if (!this.crouched || this.canStand()) this.setCrouched(false);
@@ -98,7 +100,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.controls.shoot && time >= this.shootReadyAt && time >= this.hurtUntil) this.shoot(time);
     this.updateAnimation(time);
     this.updateWeapon(time);
-    this.visual.setFlipX(this.facing < 0);
+    // The airborne source poses face left; running and crouching face right.
+    const airbornePose = this.visual.texture.key === 'claudia-jump' || this.visual.texture.key === 'claudia-fall';
+    this.visual.setFlipX(airbornePose ? this.facing > 0 : this.facing < 0);
     this.visual.setAlpha(time < this.invulnerableUntil && Math.floor(time / 80) % 2 ? 0.35 : 1);
     this.visual.clearTint();
     if (time < this.hurtUntil) this.visual.setTintFill(0xffa0a0);
@@ -113,6 +117,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   respawn(x, feet) {
     this.setVelocity(0, 0);
+    this.wantsCrouch = false;
     this.setCrouched(false);
     this.setPose('idle');
     // Recreate the body's transform at the feet-origin spawn point.

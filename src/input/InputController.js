@@ -9,6 +9,7 @@ export class InputController {
     this.jumpPointers = new Set();
     this.jumpQueued = false;
     this.jumpReleased = false;
+    this.crouchPresses = 0;
     this.blockedKeys = new Set();
     this.keys = scene.input.keyboard.addKeys({
       left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN', space: 'SPACE', z: 'Z', x: 'X',
@@ -24,7 +25,6 @@ export class InputController {
   isDown(name) { return this.keys[name].isDown && !this.blockedKeys.has(name); }
   get left() { return this.isDown('left') || this.touch.left.size > 0; }
   get right() { return this.isDown('right') || this.touch.right.size > 0; }
-  get crouch() { return this.isDown('down') || this.touch.crouch.size > 0; }
   get shoot() { return this.isDown('z') || this.isDown('x') || this.touch.shoot.size > 0; }
   get jumpHeld() { return this.isDown('up') || this.isDown('space') || this.jumpPointers.size > 0; }
 
@@ -33,6 +33,7 @@ export class InputController {
     const keyboardJump = this.isDown('up') || this.isDown('space');
     const jump = keyboardJump || this.jumpPointers.size > 0;
     if ((this.isDown('up') && Phaser.Input.Keyboard.JustDown(this.keys.up)) || (this.isDown('space') && Phaser.Input.Keyboard.JustDown(this.keys.space))) this.jumpQueued = true;
+    if (this.isDown('down') && Phaser.Input.Keyboard.JustDown(this.keys.down)) this.crouchPresses++;
     if (this.previousJump && !jump) this.jumpReleased = true;
     this.previousJump = jump;
   }
@@ -49,11 +50,18 @@ export class InputController {
     return released;
   }
 
+  consumeCrouchPresses() {
+    const presses = this.crouchPresses;
+    this.crouchPresses = 0;
+    return presses;
+  }
+
   press(action, pointerId = 'keyboard') {
     if (action === 'jump') {
       if (!this.jumpPointers.has(pointerId)) this.jumpQueued = true;
       this.jumpPointers.add(pointerId);
     } else {
+      if (action === 'crouch' && this.touch.crouch.size === 0 && !this.touch.crouch.has(pointerId)) this.crouchPresses++;
       this.touch[action]?.add(pointerId);
     }
   }
@@ -72,6 +80,7 @@ export class InputController {
     Object.values(this.touch).forEach((set) => set.clear());
     this.jumpPointers.clear();
     this.jumpQueued = false;
+    this.crouchPresses = 0;
     this.jumpReleased = true;
     this.previousJump = false;
   }

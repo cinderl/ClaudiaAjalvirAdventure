@@ -378,7 +378,7 @@ test('Escape opens the pause overlay and Escape resumes gameplay', async ({ page
   await waitForScene(page, COUNTRYSIDE_SCENE);
 });
 
-test('releasing DOWN restores the player body after crouching in a clear area', async ({ page }) => {
+test('DOWN toggles crouch without repeating while held', async ({ page }) => {
   await openMenu(page);
   await startCountryside(page);
 
@@ -389,10 +389,15 @@ test('releasing DOWN restores the player body after crouching in a clear area', 
   try {
     await expect.poll(async () => (await playerSnapshot(page)).height)
       .toBeLessThan(standingHeight - 1);
+    await page.waitForTimeout(500);
+    expect((await playerSnapshot(page)).height).toBeLessThan(standingHeight - 1);
   } finally {
     await page.keyboard.up('ArrowDown');
   }
 
+  await page.waitForTimeout(300);
+  expect((await playerSnapshot(page)).height).toBeLessThan(standingHeight - 1);
+  await page.keyboard.press('ArrowDown', { delay: 150 });
   await expect.poll(async () => (await playerSnapshot(page)).height)
     .toBeGreaterThanOrEqual(standingHeight - 1);
 });
@@ -412,6 +417,7 @@ test('jump works when pressed while crouched', async ({ page }) => {
   });
   await page.keyboard.down('ArrowDown');
   await expect.poll(async () => (await playerSnapshot(page)).height).toBe(62);
+  await page.keyboard.up('ArrowDown');
   await page.keyboard.down('Space');
   try {
     await page.waitForFunction(() => {

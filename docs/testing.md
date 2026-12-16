@@ -19,7 +19,7 @@ The release loads Phaser from its CDN; network access is required for normal bro
 ## Manual acceptance checklist
 
 - Start each unlocked level directly; move, jump, crouch, shoot and pause using keyboard and touch.
-- Try releasing crouch under a low obstacle, at its edges and under a moving platform. Claudia must remain crouched until there is clearance.
+- Toggle crouch off under a low obstacle, at its edges and under a moving platform. Claudia must remain crouched until there is clearance.
 - Check pit recovery, checkpoint persistence after a reload, unlimited retries, restart and return-to-menu.
 - Defeat each enemy type and the factory boss; finish both levels and verify progression and score.
 - Test multiple simultaneous touch buttons, releasing/cancelling touches, focus loss and pause/resume.
