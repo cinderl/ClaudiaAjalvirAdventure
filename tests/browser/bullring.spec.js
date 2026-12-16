@@ -43,6 +43,7 @@ test('bullring is selectable and shots do not hurt bulls', async ({ page }) => {
 
 test('the supplied eight-frame bull animation preserves its collision body', async ({ page }) => {
   await start(page);
+  await page.evaluate(() => game.scene.getScene('BullringScene').player.respawn(300, 450));
   const state = await page.evaluate(() => {
     const bull = game.scene.getScene('BullringScene').enemies.getChildren()[0];
     return { frames: bull._textureKeys.length, width: bull.body.width, height: bull.body.height, visualWidth: bull.width, visualHeight: bull.height, sheet: game.textures.exists('bull-running-sheet') };

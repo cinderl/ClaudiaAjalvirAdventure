@@ -553,7 +553,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const target = this.scene?.player;
     const distance = target && !target.dead ? target.x - this.x : Infinity;
     if (Number.isFinite(distance) && Math.abs(distance) <= this.chaseRange && Math.abs(distance) > 8) {
-      this.setFacing(distance < 0 ? -1 : 1);
+      // Keep charging in the same direction while Claudia is airborne, so a
+      // bull she jumps over cannot immediately turn around underneath her.
+      if (target.body && isGrounded(target.body)) this.setFacing(distance < 0 ? -1 : 1);
       this.setVelocityX(this.facing * this.speed);
     } else {
       this.setVelocityX(0);
