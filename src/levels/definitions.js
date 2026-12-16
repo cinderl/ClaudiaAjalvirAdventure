@@ -154,3 +154,14 @@ export const HOME = {
   enemies: [['mum', 710, 478, { leftBound: 180, rightBound: 900, shootRange: 1000 }]],
   collectibles: [],
 };
+
+// A schoolyard encounter with the same rules as the home boss arena.
+export const SCHOOL = {
+  id: 'school', theme: 'school', width: 960, killY: 620,
+  spawn: { x: 120, y: 478 }, goal: { x: 850, y: 383 },
+  ground: [{ x: 0, y: 480, width: 960, height: 60, kind: 'floor' }],
+  platforms: [], obstacles: [], movingPlatforms: [],
+  checkpoints: [{ x: 120, y: 478 }],
+  enemies: [['teacher', 710, 478, { leftBound: 180, rightBound: 900, shootRange: 1000 }]],
+  collectibles: [],
+};

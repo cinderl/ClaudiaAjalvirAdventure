@@ -10,6 +10,7 @@ if (!process.argv.includes('--skip-art')) {
   execFileSync('python3', ['scripts/prepare_art.py'], { cwd: root, stdio: 'inherit' });
   execFileSync('python3', ['scripts/prepare_bull.py'], { cwd: root, stdio: 'inherit' });
   execFileSync('python3', ['-B', 'scripts/prepare_mum.py'], { cwd: root, stdio: 'inherit' });
+  execFileSync('python3', ['-B', 'scripts/prepare_teacher.py'], { cwd: root, stdio: 'inherit' });
   execFileSync('python3', ['scripts/prepare_stork.py'], { cwd: root, stdio: 'inherit' });
 }
 const result = await build({

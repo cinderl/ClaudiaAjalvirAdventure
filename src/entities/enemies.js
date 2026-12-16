@@ -13,6 +13,7 @@ const TEXTURE_PREFIX = 'claudia-ajalvir-enemy';
 const PROJECTILE_TEXTURE = `${TEXTURE_PREFIX}-projectile`;
 const STORK_PROJECTILE_TEXTURE = `${TEXTURE_PREFIX}-stork-drop`;
 const FLIP_FLOP_TEXTURE = `${TEXTURE_PREFIX}-flip-flop`;
+const BOOK_TEXTURE = `${TEXTURE_PREFIX}-book`;
 const SCENE_SHUTDOWN = 'shutdown';
 
 const ENEMY_CONFIG = Object.freeze({
@@ -56,6 +57,12 @@ const ENEMY_CONFIG = Object.freeze({
     telegraphMs: 650, jumpSpeed: 445,
   }),
   mum: Object.freeze({
+    health: 20, speed: 75, score: 5000, width: 100, height: 138,
+    bodyWidth: 56, bodyHeight: 120, frames: 4, animationMs: 140,
+    projectileSpeed: 260, cooldown: 1750, initialCooldown: 1500, muzzleY: -74,
+    jumpSpeed: 480,
+  }),
+  teacher: Object.freeze({
     health: 20, speed: 75, score: 5000, width: 100, height: 138,
     bodyWidth: 56, bodyHeight: 120, frames: 4, animationMs: 140,
     projectileSpeed: 260, cooldown: 1750, initialCooldown: 1500, muzzleY: -74,
@@ -432,6 +439,13 @@ function drawFlipFlop(g) {
   g.lineStyle(2, CREAM).lineBetween(17, 4, 12, 9).lineBetween(12, 9, 17, 13);
 }
 
+function drawBook(g) {
+  g.fillStyle(INK).fillRoundedRect(1, 1, 28, 20, 2);
+  g.fillStyle(0x9f2429).fillRect(3, 2, 25, 17);
+  g.fillStyle(CREAM).fillRect(4, 18, 23, 2);
+  g.fillStyle(0xe97764).fillRect(6, 3, 2, 14);
+}
+
 function ensureEnemyTextures(scene) {
   if (!scene?.textures || !scene?.make?.graphics) return;
 
@@ -451,14 +465,17 @@ function ensureEnemyTextures(scene) {
   if (!scene.textures.exists(FLIP_FLOP_TEXTURE)) {
     jobs.push({ type: 'flipFlop', key: FLIP_FLOP_TEXTURE, width: 30, height: 17 });
   }
+  if (!scene.textures.exists(BOOK_TEXTURE)) {
+    jobs.push({ type: 'book', key: BOOK_TEXTURE, width: 30, height: 22 });
+  }
   if (!jobs.length) return;
 
   const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
   try {
     for (const job of jobs) {
-      if (job.type === 'bull' || job.type === 'mum' || job.type === 'stork') {
+      if (['bull', 'mum', 'teacher', 'stork'].includes(job.type)) {
         const canvas = scene.textures.createCanvas(job.key, job.config.width, job.config.height);
-        const sourceKey = job.type === 'bull' ? 'bull-running-sheet' : job.type === 'mum' ? 'mum-running-sheet' : 'stork-flying-sheet';
+        const sourceKey = { bull: 'bull-running-sheet', mum: 'mum-running-sheet', teacher: 'teacher-running-sheet', stork: 'stork-flying-sheet' }[job.type];
         const source = scene.textures.get(sourceKey).getSourceImage();
         canvas.getContext().drawImage(source, job.frame * job.config.width, 0, job.config.width, job.config.height, 0, 0, job.config.width, job.config.height);
         canvas.refresh();
@@ -472,6 +489,7 @@ function ensureEnemyTextures(scene) {
       else if (job.type === 'brute') drawBrute(graphics, job.frame);
       else if (job.type === 'boss') drawBoss(graphics, job.frame);
       else if (job.type === 'flipFlop') drawFlipFlop(graphics);
+      else if (job.type === 'book') drawBook(graphics);
       else if (job.type === 'storkProjectile') drawStorkDrop(graphics);
       else drawProjectile(graphics);
 
@@ -509,7 +527,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.config = config;
     this.maxHealth = config.health;
     this.health = this.maxHealth;
-    this.isBoss = enemyType === 'boss' || enemyType === 'mum';
+    this.isBoss = ['boss', 'mum', 'teacher'].includes(enemyType);
     this.immuneToShots = Boolean(config.immuneToShots);
     this.scoreValue = config.score;
     this.isDefeated = false;
@@ -619,7 +637,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this._hitFlashTime = Math.max(0, this._hitFlashTime - dt);
 
     if (this.enemyType === 'turret') this._updateTurret(dt);
-    else if (this.enemyType === 'mum') this._updateMum(dt);
+    else if (this.enemyType === 'mum' || this.enemyType === 'teacher') this._updateMum(dt);
     else if (this.isBoss) this._updateBoss(dt);
     else if (this.enemyType === 'bull') this._updateBull(dt);
     else if (this.enemyType === 'stork') this._updateStork(dt);
@@ -936,6 +954,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.spawnedAt = this.scene.time.now;
     projectile.isStorkDrop = true;
     projectile.isFlipFlop = false;
+    projectile.isBook = false;
     this.scene?.audio?.play?.('enemyShoot');
     return true;
   }
@@ -949,7 +968,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const muzzleDistance = this.isBoss ? 58 : 38;
     const startX = this.x + direction * muzzleDistance;
     const startY = this.y + this.config.muzzleY;
-    const projectileTexture = this.enemyType === 'mum' ? FLIP_FLOP_TEXTURE : PROJECTILE_TEXTURE;
+    const projectileTexture = this.enemyType === 'mum' ? FLIP_FLOP_TEXTURE : this.enemyType === 'teacher' ? BOOK_TEXTURE : PROJECTILE_TEXTURE;
     const projectile = projectiles.get(startX, startY, projectileTexture);
     if (!projectile) return false;
 
@@ -982,6 +1001,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.spawnedAt = this.scene.time.now;
     projectile.isStorkDrop = false;
     projectile.isFlipFlop = this.enemyType === 'mum';
+    projectile.isBook = this.enemyType === 'teacher';
     // Lifespan/off-screen cleanup intentionally belongs to BaseLevel's group.
     this.scene?.audio?.play?.('enemyShoot');
     return true;
@@ -1039,7 +1059,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const width = this.isBoss ? 88 : 64;
     const height = 6;
     const x = Math.round(this.x - width / 2);
-    const barOffset = this.enemyType === 'mum' ? this.displayHeight : this.displayHeight / 2;
+    const barOffset = ['mum', 'teacher'].includes(this.enemyType) ? this.displayHeight : this.displayHeight / 2;
     const y = Math.round(this.y - barOffset - 14);
     const ratio = this.maxHealth > 0 ? Phaser.Math.Clamp(this.health / this.maxHealth, 0, 1) : 0;
 
@@ -1118,6 +1138,12 @@ export class MumEnemy extends Enemy {
   }
 }
 
+export class TeacherEnemy extends Enemy {
+  constructor(scene, x, y, options = {}) {
+    super(scene, 'teacher', x, y, options);
+  }
+}
+
 const ENEMY_CLASSES = Object.freeze({
   sprout: SproutEnemy,
   beetle: BeetleEnemy,
@@ -1127,6 +1153,7 @@ const ENEMY_CLASSES = Object.freeze({
   brute: BruteEnemy,
   boss: BossEnemy,
   mum: MumEnemy,
+  teacher: TeacherEnemy,
 });
 
 /** Create a fully textured, physics-enabled enemy of the requested type. */
@@ -1134,7 +1161,7 @@ export function createEnemy(scene, type, x, y, options = {}) {
   const normalizedType = typeof type === 'string' ? type.toLowerCase() : type;
   const EnemyClass = ENEMY_CLASSES[normalizedType];
   if (!EnemyClass) {
-    throw new RangeError(`Unknown enemy type "${type}". Expected sprout, beetle, bull, stork, turret, brute, boss, or mum.`);
+    throw new RangeError(`Unknown enemy type "${type}". Expected sprout, beetle, bull, stork, turret, brute, boss, mum, or teacher.`);
   }
   return new EnemyClass(scene, x, y, options);
 }

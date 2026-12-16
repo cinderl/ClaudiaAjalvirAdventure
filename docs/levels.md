@@ -25,3 +25,7 @@ The square is a single-screen survival arena using the embedded church and trees
 ## Showdown at home
 
 Mum throws aimed flip-flops and jumps over incoming shots, with a short cooldown between dodges. Hit her 20 times, then reach the exit. The living room uses `Home.jpg`; Mum's animated running frames are extracted from `Mum.jpg` by `scripts/prepare_mum.py` during the build.
+
+## School showdown
+
+School is the third level and uses the same boss rules as home: the teacher follows Claudia, dodges shots and takes 20 hits to defeat. He throws books, which can hurt Claudia or be intercepted by her shots; touching him does not cause damage. `School.jpg` is the background, and `scripts/prepare_teacher.py` extracts his running frames from `Teacher.jpg` during the build.

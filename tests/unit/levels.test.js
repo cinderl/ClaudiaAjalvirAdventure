@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, HOME } from '../../src/levels/definitions.js';
-import { LEVELS } from '../../src/levels/registry.js';
+import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, HOME, SCHOOL } from '../../src/levels/definitions.js';
+import { LEVELS, getNextLevel } from '../../src/levels/registry.js';
 import { PLAYER_PHYSICS } from '../../src/core/constants.js';
 
 for (const level of [COUNTRYSIDE, FACTORY]) {
@@ -66,6 +66,17 @@ test('home is a single-screen boss arena', () => {
   assert.deepEqual(HOME.checkpoints, [HOME.spawn]);
   assert.deepEqual(HOME.enemies.map(([type]) => type), ['mum']);
   assert.equal(HOME.goal.y + 97, HOME.ground[0].y);
+});
+
+test('school is the third level and uses a teacher boss arena', () => {
+  assert.equal(LEVELS[2].id, 'school');
+  assert.equal(LEVELS[2].scene, 'SchoolScene');
+  assert.equal(getNextLevel('square').id, 'school');
+  assert.equal(getNextLevel('school').id, 'bullring');
+  assert.equal(SCHOOL.width, HOME.width);
+  assert.deepEqual(SCHOOL.checkpoints, [SCHOOL.spawn]);
+  assert.deepEqual(SCHOOL.enemies.map(([type]) => type), ['teacher']);
+  assert.equal(SCHOOL.goal.y + 97, SCHOOL.ground[0].y);
 });
 
 test('bullring has reachable barriers and space between bull encounters', () => {
