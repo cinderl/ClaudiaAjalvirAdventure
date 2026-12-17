@@ -13,7 +13,7 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
     const scene = game.scene.getScene('CountrysideScene');
     return {
       background: scene.textures.exists('countryside-background'),
-      ground: scene.textures.exists('countryside-ground-art'),
+      groundTexture: scene.textures.exists('countryside-ground-art'),
       platforms: [0, 1, 2, 3].map((index) => scene.textures.exists(`countryside-platform-art-${index}`)),
        platformArtwork: [...scene.solids.getChildren(), ...scene.movers.getChildren()]
         .filter((block) => block.platformArtwork)
@@ -42,7 +42,7 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
     };
   });
   expect(art.background).toBe(true);
-  expect(art.ground).toBe(true);
+  expect(art.groundTexture).toBe(true);
   expect(art.platforms).toEqual([true, true, true, true]);
   expect(art.platformArtwork).toHaveLength(8);
   expect(new Set(art.platformArtwork.map(({ width }) => width)).size).toBeGreaterThan(1);

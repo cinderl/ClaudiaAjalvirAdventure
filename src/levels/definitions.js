@@ -10,7 +10,7 @@ const COUNTRYSIDE_GRASS_OFFSET = 36;
 
 export const COUNTRYSIDE = {
   id: 'countryside', theme: 'countryside', width: 7300, killY: 620,
-  spawn: { x: 130, y: COUNTRYSIDE_GROUND_Y + COUNTRYSIDE_GRASS_OFFSET }, goal: { x: 7110, y: COUNTRYSIDE_GROUND_Y + COUNTRYSIDE_GRASS_OFFSET - 97 },
+  spawn: { x: 130, y: COUNTRYSIDE_GROUND_Y + COUNTRYSIDE_GRASS_OFFSET - 2 }, goal: { x: 7110, y: COUNTRYSIDE_GROUND_Y + COUNTRYSIDE_GRASS_OFFSET - 97 },
   ground: countrysideGround.map(([x, width]) => ({
     x, y: COUNTRYSIDE_GROUND_Y, width, height: 100, kind: 'earth', surfaceOffsetY: COUNTRYSIDE_GRASS_OFFSET,
   })),
@@ -27,14 +27,14 @@ export const COUNTRYSIDE = {
   obstacles: [],
   movingPlatforms: [],
   checkpoints: [
-    { x: 130, y: 486 }, { x: 1930, y: 486 }, { x: 3910, y: 486 }, { x: 5630, y: 486 },
+    { x: 130, y: 484 }, { x: 1930, y: 484 }, { x: 3910, y: 484 }, { x: 5630, y: 484 },
   ],
   enemies: [
-    ['veal', 900, 486], ['seal', 1500, 486], ['veal', 2010, 486],
-    ['seal', 2310, 486], ['hunter', 2790, 486], ['veal', 3200, 486],
-    ['peacock', 3970, 486], ['seal', 4230, 486], ['hunter', 4510, 486],
-    ['veal', 5180, 486], ['seal', 5800, 486], ['peacock', 6110, 486],
-    ['hunter', 6550, 486], ['peacock', 6810, 486],
+    ['veal', 900, 440], ['seal', 1500, 440], ['veal', 2010, 440],
+    ['seal', 2310, 440], ['hunter', 2790, 440], ['veal', 3200, 440],
+    ['peacock', 3970, 440], ['seal', 4230, 440], ['hunter', 4510, 440],
+    ['veal', 5180, 440], ['seal', 5800, 440], ['peacock', 6110, 440],
+    ['hunter', 6550, 440], ['peacock', 6810, 440],
   ],
   collectibles: [
     [350, 431], [610, 270], [750, 270], [1120, 215], [1320, 215], [1510, 431],

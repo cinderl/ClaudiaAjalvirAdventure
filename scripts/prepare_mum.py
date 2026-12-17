@@ -82,7 +82,7 @@ def main():
     output = Image.new('RGBA', (FRAME_WIDTH * len(BOUNDS), FRAME_HEIGHT))
     for index, (left, right) in enumerate(BOUNDS):
         frame = keep_pose_components(remove_green_spill_edges(
-            remove_green_matte(sheet.crop((left, 440, right, 635)), minimum_green=15),
+            remove_green_matte(sheet.crop((left, 440, right, 635)), minimum_green=80, edge_connected_only=False),
         ))
         frame.thumbnail((FRAME_WIDTH, FRAME_HEIGHT), Image.Resampling.LANCZOS)
         output.alpha_composite(frame, (index * FRAME_WIDTH + (FRAME_WIDTH - frame.width) // 2, FRAME_HEIGHT - frame.height))
@@ -91,7 +91,7 @@ def main():
     print(f'Wrote {OUT.relative_to(ROOT)}')
 
     jump = keep_pose_components(remove_green_spill_edges(
-        remove_green_matte(sheet.crop(JUMP_BOUNDS), minimum_green=15),
+        remove_green_matte(sheet.crop(JUMP_BOUNDS), minimum_green=80, edge_connected_only=False),
     ))
     jump.thumbnail((FRAME_WIDTH, FRAME_HEIGHT), Image.Resampling.LANCZOS)
     jump_frame = Image.new('RGBA', (FRAME_WIDTH, FRAME_HEIGHT))

@@ -41,12 +41,12 @@ class ReplacementArtTests(unittest.TestCase):
         self.assertEqual(sheet.size, mum.SHEET_SIZE)
         for left, right in mum.BOUNDS:
             frame = mum.keep_pose_components(mum.remove_green_spill_edges(mum.remove_green_matte(
-                sheet.crop((left, 440, right, 635)), minimum_green=15,
+                sheet.crop((left, 440, right, 635)), edge_connected_only=False,
             )))
             self.assertGreater(frame.width, 100)
             self.assertGreater(frame.height, 145, 'running frame must retain legs below the torso')
         jump = mum.keep_pose_components(mum.remove_green_spill_edges(
-            mum.remove_green_matte(sheet.crop(mum.JUMP_BOUNDS), minimum_green=15),
+            mum.remove_green_matte(sheet.crop(mum.JUMP_BOUNDS), edge_connected_only=False),
         ))
         self.assertGreater(jump.width, 100)
         self.assertGreater(jump.height, 180, 'jump frame must retain the separated legs and shoes')
@@ -54,7 +54,7 @@ class ReplacementArtTests(unittest.TestCase):
         # after matte removal; do not collapse them to the torso alone.
         for left, right in mum.BOUNDS:
             raw = mum.remove_green_spill_edges(mum.remove_green_matte(
-                sheet.crop((left, 440, right, 635)), minimum_green=15,
+                sheet.crop((left, 440, right, 635)), edge_connected_only=False,
             ))
             kept = mum.keep_pose_components(raw)
             self.assertGreater(kept.height, raw.height - 10)
@@ -62,6 +62,8 @@ class ReplacementArtTests(unittest.TestCase):
             for y in range(raw.height):
                 for x in range(raw.width):
                     r, g, b, alpha = pixels[x, y]
+                    self.assertFalse(alpha and g > 80 and g > r * 1.18 and g > b * 1.18,
+                                     'green-screen pixel remains inside the crop')
                     if alpha and any(
                         0 <= x + dx < raw.width and 0 <= y + dy < raw.height
                         and pixels[x + dx, y + dy][3] == 0

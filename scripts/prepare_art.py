@@ -69,8 +69,8 @@ def remove_black_matte(image):
     return image
 
 
-def remove_green_matte(image, minimum_green=80):
-    """Make green-screen pixels connected to the edge transparent."""
+def remove_green_matte(image, minimum_green=80, edge_connected_only=True):
+    """Remove green-screen pixels, optionally including enclosed background gaps."""
     image = image.convert('RGBA')
     pixels = image.load()
     width, height = image.size
@@ -92,6 +92,11 @@ def remove_green_matte(image, minimum_green=80):
         seen.add((x, y))
         pixels[x, y] = (0, 0, 0, 0)
         queue.extend(((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
+    if not edge_connected_only:
+        for y in range(height):
+            for x in range(width):
+                if is_green(x, y):
+                    pixels[x, y] = (0, 0, 0, 0)
     bbox = image.getbbox()
     return image.crop(bbox) if bbox else image
 

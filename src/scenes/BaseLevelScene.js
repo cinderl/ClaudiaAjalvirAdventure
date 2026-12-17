@@ -207,8 +207,8 @@ export class BaseLevelScene extends Phaser.Scene {
       if (isCountrysideGround) {
         // The texture's grass line is ~36 px below its top. Keep the artwork at
         // the authored y, but put the physics surface on that visible grass.
-        block.body.setOffset(0, surfaceOffsetY);
         block.body.setSize(definition.width, definition.height - surfaceOffsetY);
+        block.body.setOffset(0, surfaceOffsetY);
         block.body.updateCenter();
       }
     }
@@ -246,10 +246,7 @@ export class BaseLevelScene extends Phaser.Scene {
 
   buildEnemies() {
     this.levelData.enemies.forEach(([type, x, y, options]) => {
-      const enemyY = this.levelData.theme === 'countryside'
-        ? y + (this.levelData.ground.find((part) => x >= part.x && x < part.x + part.width)?.surfaceOffsetY || 0)
-        : y;
-      const enemy = createEnemy(this, type, x, enemyY, options || {});
+      const enemy = createEnemy(this, type, x, y, options || {});
       enemy.isSolid = false;
       this.enemies.add(enemy);
       // Adding an existing sprite to an Arcade group reapplies group defaults.

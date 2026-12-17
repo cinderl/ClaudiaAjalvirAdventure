@@ -18,7 +18,13 @@ test('player and enemies settle on the ground without losing health', async ({ p
     const s = game.scene.getScene('CountrysideScene');
     return Math.round(s.player.body.bottom);
   })).toBe(486);
-  await expect.poll(() => page.evaluate(() => Math.round(game.scene.getScene('CountrysideScene').enemies.getChildren()[0].body.bottom))).toBe(486);
+  await expect.poll(() => page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    const enemy = scene.enemies.getChildren().find((item) => item.enemyType === 'veal');
+    enemy.speed = 0;
+    enemy.setVelocity(0, 0);
+    return Math.round(enemy.body.bottom);
+  })).toBe(486);
   expect(await page.evaluate(() => game.scene.getScene('CountrysideScene').health)).toBe(5);
   expect(errors).toEqual([]);
 });
@@ -47,16 +53,16 @@ test('checkpoint persists through reload but selecting the level starts from the
 });
 
 test('toggling crouch off under a solid tunnel waits for clearance', async ({ page }) => {
-  await start(page);
-  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
+  await start(page, 'FactoryScene');
+  await page.waitForFunction(() => game.scene.getScene('FactoryScene').player.body.blocked.down);
   await page.keyboard.down('ArrowDown');
-  await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(true);
-  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(2550, 486));
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('FactoryScene').player.crouched)).toBe(true);
+  await page.evaluate(() => game.scene.getScene('FactoryScene').player.body.reset(2050, 450));
   await page.keyboard.up('ArrowDown');
   await page.keyboard.press('ArrowDown', { delay: 150 });
-  await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(true);
-  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(2800, 486));
-  await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(false);
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('FactoryScene').player.crouched)).toBe(true);
+  await page.evaluate(() => game.scene.getScene('FactoryScene').player.body.reset(2250, 450));
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('FactoryScene').player.crouched)).toBe(false);
 });
 
 test('factory boss defeat opens the goal and completion overlay', async ({ page }) => {
