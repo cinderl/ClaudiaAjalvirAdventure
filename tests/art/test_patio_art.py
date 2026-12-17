@@ -8,7 +8,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from prepare_art import remove_green_matte, remove_black_matte
-from prepare_patio import DAD_BOUNDS, PLATFORM_BOUNDS, clean_dad_frame, create_panorama
+from prepare_patio import DAD_BOUNDS, DAD_WAVE_BOUNDS, PLATFORM_BOUNDS, clean_dad_frame, create_panorama
 
 
 class PatioArtTests(unittest.TestCase):
@@ -38,6 +38,10 @@ class PatioArtTests(unittest.TestCase):
                 alpha and green > 80 and green > red * 1.18 and green > blue * 1.18
                 for red, green, blue, alpha in pixels
             ), f'green-screen spill remains in Dad running frame {index}')
+
+        wave = clean_dad_frame(sheet.crop(DAD_WAVE_BOUNDS))
+        self.assertGreater(wave.width, 100)
+        self.assertGreater(wave.height, 150)
 
     def test_platforms_are_transparent_and_nonempty(self):
         sheet = Image.open(ROOT / 'img/HomePatioPlatforms.png').convert('RGB')

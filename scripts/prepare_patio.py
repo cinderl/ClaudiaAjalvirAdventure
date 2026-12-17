@@ -9,7 +9,7 @@ from prepare_art import remove_black_matte, remove_green_matte
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = ROOT / 'src/generated'
 DAD_BOUNDS = ((280, 445), (475, 650), (675, 850), (870, 1045))
-DAD_WAVE_BOUNDS = (115, 625, 285, 850)
+DAD_WAVE_BOUNDS = (265, 235, 430, 440)
 DAD_WAVE_OUT = GENERATED / 'dad-wave.png'
 PLATFORM_BOUNDS = ((105, 126, 435, 200), (925, 125, 1225, 235), (105, 328, 430, 462))
 

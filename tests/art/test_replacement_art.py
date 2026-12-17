@@ -97,6 +97,14 @@ class ReplacementArtTests(unittest.TestCase):
                 for red, green, blue, alpha in pixels
             ), f'green-screen spill remains in Teacher running frame {index}')
 
+        wave = Image.open(teacher.WAVE_OUT).convert('RGBA')
+        self.assertGreater(wave.width, 200)
+        self.assertGreater(wave.height, 150)
+        self.assertFalse(any(
+            alpha and green > 80 and green > red * 1.18 and green > blue * 1.18
+            for red, green, blue, alpha in wave.getdata()
+        ), 'green-screen spill remains in Teacher wave pose')
+
         birds = Image.open(stork.SOURCE).convert('RGBA')
         self.assertEqual(birds.size, stork.SHEET_SIZE)
         self.assertEqual(len(stork.FRAME_BOUNDS), 8)

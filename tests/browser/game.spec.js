@@ -329,6 +329,27 @@ test('main menu shows all registered level choices without a separate Play contr
     expect(labelForLevel(labels, level), `Missing menu choice for ${level.name}`).toBeTruthy();
   }
   expect(labels.some((label) => /\b(?:PLAY|CONTINUE)\b/i.test(label.text))).toBe(false);
+  const buttonLayout = await page.evaluate(() => {
+    const scene = game.scene.getScene('MenuScene');
+    return scene.children.list.filter((child) => child.type === 'Container' && child.label)
+      .map((child) => ({
+        text: child.label.text,
+        x: child.x,
+        y: child.y,
+        width: child.width,
+        height: child.height,
+      }));
+  });
+  const levels = buttonLayout.filter((item) => LEVELS.some((level) => level.shortName === item.text));
+  expect(levels).toHaveLength(LEVELS.length);
+  expect(new Set(levels.map(({ width }) => width)).size).toBe(1);
+  expect(new Set(levels.map(({ height }) => height)).size).toBe(1);
+  expect(levels.map(({ x, y }) => [x, y])).toEqual([
+    [160, 215], [460, 215], [160, 285], [460, 285],
+    [160, 355], [460, 355], [160, 425], [460, 425],
+  ]);
+  const credits = buttonLayout.find((item) => item.text.includes('CRÉDITOS'));
+  expect(credits).toMatchObject({ x: 160, width: levels[0].width });
   const portraits = await page.evaluate(() => window.game.scene.getScene('MenuScene').children.list
     .flatMap((card) => card.type === 'Container' ? card.list : [])
     .filter((child) => child.type === 'Image' && child.texture.key !== 'claudia-ajalvir-enemy-menu-bull')
@@ -350,7 +371,7 @@ test('credits page shows the family dedication and returns to the main menu', as
       .find((child) => child.label?.text.includes('CRÉDITOS'));
     return button && { x: button.x, y: button.y };
   });
-  expect(creditsButton).toEqual({ x: 170, y: 486 });
+  expect(creditsButton).toEqual({ x: 160, y: 486 });
   await clickCanvasPoint(page, creditsButton);
   await waitForScene(page, 'CreditsScene');
 
@@ -358,13 +379,17 @@ test('credits page shows the family dedication and returns to the main menu', as
     const scene = game.scene.getScene('CreditsScene');
     return {
       dedication: scene.children.list.find((child) => child.text?.includes('Hecho por papá'))?.text,
-      characters: scene.children.list.filter((child) => ['claudia-wave', 'mum-wave', 'dad-wave', 'dog-running-sheet']
+      characters: scene.children.list.filter((child) => [
+        'claudia-wave', 'mum-wave', 'dad-wave', 'dog-running-sheet',
+      ]
         .includes(child.texture?.key)).map((child) => child.texture.key),
       backButton: scene.children.list.find((child) => child.label?.text.includes('VOLVER'))?.label.text,
     };
   });
   expect(credits.dedication).toBe('Hecho por papá en 2026. ¡Feliz Cumpleaños!');
-  expect(credits.characters).toEqual(expect.arrayContaining(['claudia-wave', 'mum-wave', 'dad-wave', 'dog-running-sheet']));
+  expect(credits.characters).toEqual(expect.arrayContaining([
+    'claudia-wave', 'mum-wave', 'dad-wave', 'dog-running-sheet',
+  ]));
   expect(credits.backButton).toContain('VOLVER');
 
   const returnButton = await page.evaluate(() => {

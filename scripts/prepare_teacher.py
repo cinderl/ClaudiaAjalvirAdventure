@@ -10,7 +10,9 @@ from prepare_bull import largest_component
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'img' / 'Teacher.png'
 OUT = ROOT / 'src/generated/teacher-running.png'
+WAVE_OUT = ROOT / 'src/generated/teacher-wave.png'
 BOUNDS = ((280, 445), (475, 650), (675, 850), (870, 1045))
+WAVE_BOUNDS = (115, 235, 410, 440)
 FRAME_WIDTH, FRAME_HEIGHT = 100, 138
 
 
@@ -47,6 +49,10 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     output.save(OUT, optimize=True)
     print(f'Wrote {OUT.relative_to(ROOT)}')
+
+    wave = largest_component(clean_teacher_frame(sheet.crop(WAVE_BOUNDS)))
+    wave.save(WAVE_OUT, optimize=True)
+    print(f'Wrote {WAVE_OUT.relative_to(ROOT)}')
 
 
 if __name__ == '__main__':

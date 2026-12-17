@@ -49,11 +49,17 @@ export class MenuScene extends Phaser.Scene {
       patio: [{ key: 'patio-background' }, { key: enemyArt.dad, sprite: true }],
       factory: [{ key: 'menu-factory-backdrop' }, { key: enemyArt.robot, sprite: true }],
     };
-    const positions = LEVELS.map((_, index) => [170 + (index % 2) * 300, 215 + Math.floor(index / 2) * 70]);
+    const levelButtonWidth = 260;
+    const levelButtonLeft = 30;
+    const levelColumnGap = 40;
+    const positions = LEVELS.map((_, index) => [
+      levelButtonLeft + levelButtonWidth / 2 + (index % 2) * (levelButtonWidth + levelColumnGap),
+      215 + Math.floor(index / 2) * 70,
+    ]);
     LEVELS.forEach((level, index) => {
       const [x, y] = positions[index];
       const card = button(this, x, y, level.shortName, () => this.startLevel(level.id), {
-        width: 280, height: 62, fontSize: 14, color: index % 2 === 0 ? 0x4385be : 0x536b7c,
+        width: levelButtonWidth, height: 62, fontSize: 14, color: index % 2 === 0 ? 0x4385be : 0x536b7c,
       });
       const imageWidth = 64;
       const imageHeight = 48;
@@ -77,10 +83,10 @@ export class MenuScene extends Phaser.Scene {
       card.label.setPosition(-48, 0).setOrigin(0, 0.5).setAlign('left').setWordWrapWidth(178, true);
     });
 
-    button(this, 170, 486, '★  CRÉDITOS', () => {
+    button(this, levelButtonLeft + levelButtonWidth / 2, 486, '★  CRÉDITOS', () => {
       this.audio.unlock();
       this.scene.start('CreditsScene');
-    }, { width: 190, height: 42, fontSize: 16, color: 0x536b7c });
+    }, { width: levelButtonWidth, height: 42, fontSize: 16, color: 0x536b7c });
 
     text(this, 26, 516, 'From Dad to Claudia · 2026', 11, { originX: 0, strokeThickness: 2, color: '#fff5d6' });
     text(this, 260, 516, '← → MOVE  ·  ↑ / SPACE JUMP  ·  ↓ CROUCH  ·  Z STAR  ·  X DOG  ·  ESC PAUSE  ·  Touch controls on mobile', 11, { originX: 0, strokeThickness: 2, color: '#fff5d6' });

@@ -116,21 +116,29 @@ export class CreditsScene extends Phaser.Scene {
     text(this, GAME_WIDTH / 2, 83, 'CRÉDITOS', 34, { color: '#ffd166' });
     text(this, GAME_WIDTH / 2, 127, 'Una aventura hecha con mucho cariño', 17, { color: '#fff5d6' });
 
-    const claudia = this.add.image(280, 412, 'claudia-wave').setOrigin(0.5, 1);
-    claudia.setScale(205 / claudia.height);
-    this.tweens.add({ targets: claudia, angle: { from: -1, to: 1 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-
-    const mum = this.add.image(585, 412, 'mum-wave').setOrigin(0.5, 1);
-    mum.setScale(190 / mum.height);
-    const dad = this.add.image(755, 412, 'dad-wave').setOrigin(0.5, 1);
-    dad.setScale(190 / dad.height);
+    const characters = [
+      { x: 250, key: 'mum-wave', height: 155 },
+      { x: 480, key: 'claudia-wave', height: 195 },
+      { x: 710, key: 'dad-wave', height: 155 },
+    ];
+    for (const character of characters) {
+      const image = this.add.image(character.x, 374, character.key).setOrigin(0.5, 1);
+      image.setScale(character.height / image.height);
+      this.tweens.add({ targets: image, angle: { from: -1, to: 1 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
 
     if (!this.anims.exists('credits-dog-run')) {
-      this.anims.create({ key: 'credits-dog-run', frames: this.anims.generateFrameNumbers('dog-running-sheet', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });
+      this.anims.create({
+        key: 'credits-dog-run',
+        frames: this.anims.generateFrameNumbers('dog-running-sheet', { start: 0, end: 7 }),
+        frameRate: 8,
+        repeat: -1,
+      });
     }
-    this.add.sprite(370, 412, 'dog-running-sheet', 0).setOrigin(0.5, 1).setScale(1.15).play('credits-dog-run');
+    this.add.sprite(410, 379, 'dog-running-sheet', 0)
+      .setOrigin(0.5, 1).setScale(0.85).play('credits-dog-run');
 
-    text(this, GAME_WIDTH / 2, 455, 'Hecho por papá en 2026. ¡Feliz Cumpleaños!', 23, { color: '#fff5d6' });
+    text(this, GAME_WIDTH / 2, 449, 'Hecho por papá en 2026. ¡Feliz Cumpleaños!', 23, { color: '#fff5d6' });
     button(this, GAME_WIDTH / 2, 522, '←  VOLVER', () => this.scene.start('MenuScene'), {
       width: 190, height: 44, fontSize: 17, color: 0x4385be,
     });
