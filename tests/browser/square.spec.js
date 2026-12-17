@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { continueIntro } from './intro-helpers.js';
 
 async function start(page) {
   await page.goto('/');
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
   await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('square'));
+  await continueIntro(page);
   await page.waitForFunction(() => game.scene.isActive('SquareScene') && game.scene.getScene('SquareScene').player.body.blocked.down);
 }
 

@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { continueIntro } from './intro-helpers.js';
 
 async function start(page, query = '') {
   await page.goto(`/${query}`);
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
   await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('bullring'));
+  await continueIntro(page);
   await page.waitForFunction(() => game.scene.isActive('BullringScene') && game.scene.getScene('BullringScene').player.body.blocked.down);
 }
 
@@ -46,6 +48,7 @@ test('bullring is selectable and shots do not hurt bulls', async ({ page }) => {
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
   await expect.poll(() => page.evaluate(() => game.scene.getScene('MenuScene').children.list.some((object) => object.label?.text.includes('Bullring')))).toBe(true);
   await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('bullring'));
+  await continueIntro(page);
   await page.waitForFunction(() => game.scene.isActive('BullringScene'));
   await page.evaluate(() => {
     const scene = game.scene.getScene('BullringScene');

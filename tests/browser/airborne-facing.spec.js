@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { continueIntro } from './intro-helpers.js';
 
 for (const [direction, key, expectedFacing] of [['right', 'ArrowRight', 1], ['left', 'ArrowLeft', -1]]) {
   test(`running, jumping and falling face ${direction}`, async ({ page }) => {
@@ -6,6 +7,7 @@ for (const [direction, key, expectedFacing] of [['right', 'ArrowRight', 1], ['le
     await page.goto('/');
     await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
     await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
+    await continueIntro(page);
     await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
     await page.evaluate(() => {
       const scene = game.scene.getScene('CountrysideScene');
@@ -42,6 +44,7 @@ test('front-facing idle artwork keeps its original orientation after moving eith
   await page.goto('/');
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
   await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
+  await continueIntro(page);
   await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
   await page.evaluate(() => game.scene.getScene('CountrysideScene').player.respawn(320, 486));
   for (const [key, facing] of [['ArrowLeft', -1], ['ArrowRight', 1]]) {

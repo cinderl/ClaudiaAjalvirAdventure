@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { GAME_WIDTH, GAME_HEIGHT } from '../../src/core/constants.js';
 import { LEVELS } from '../../src/levels/registry.js';
+import { continueIntro } from './intro-helpers.js';
 
 const MENU_SCENE = 'MenuScene';
 const COUNTRYSIDE_SCENE = 'CountrysideScene';
@@ -137,6 +138,7 @@ async function waitForPlayerX(page, minimumX) {
 
 async function startCountryside(page) {
   await clickLevelChoice(page, LEVELS.find((level) => level.id === 'countryside'));
+  await continueIntro(page);
   await waitForScene(page, COUNTRYSIDE_SCENE);
   await waitForPlayer(page);
 }
@@ -317,7 +319,7 @@ test('F toggles fullscreen on and off', async ({ page }) => {
 test('selecting a level requests fullscreen', async ({ page }) => {
   await openMenu(page);
   await clickCanvasPoint(page, FIRST_LEVEL_POINT);
-  await waitForScene(page, 'SquareScene');
+  await waitForScene(page, 'LevelIntroScene');
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
 });
 
@@ -406,7 +408,7 @@ for (const level of LEVELS) {
   test(`level select starts ${level.name} with a fresh save`, async ({ page }) => {
     await openMenu(page);
     await clickLevelChoice(page, level);
-
+    await continueIntro(page);
     await waitForScene(page, level.scene);
   });
 }
@@ -414,6 +416,7 @@ for (const level of LEVELS) {
 test('selecting Square starts it and ArrowRight moves the player', async ({ page }) => {
   await openMenu(page);
   await clickLevelChoice(page, LEVELS[0]);
+  await continueIntro(page);
   await waitForScene(page, 'SquareScene');
   await waitForPlayer(page, 'SquareScene');
 

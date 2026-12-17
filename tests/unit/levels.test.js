@@ -4,6 +4,10 @@ import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, PEACOCK, HOME, SCHOOL, PATIO } 
 import { LEVELS, getNextLevel } from '../../src/levels/registry.js';
 import { PLAYER_PHYSICS } from '../../src/core/constants.js';
 
+test('every level has an introduction', () => {
+  assert.ok(LEVELS.every((level) => typeof level.introduction === 'string' && level.introduction.trim()));
+});
+
 for (const level of [COUNTRYSIDE, FACTORY]) {
   test(`${level.id}: geometry, encounters and checkpoints are coherent`, () => {
     assert.ok(level.width > 4000);

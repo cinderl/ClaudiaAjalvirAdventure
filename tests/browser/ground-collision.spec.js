@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { continueIntro } from './intro-helpers.js';
 
 async function start(page, level = 'CountrysideScene') {
   await page.goto('/');
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
   await page.evaluate((key) => game.scene.getScene('MenuScene').startLevel(key === 'FactoryScene' ? 'factory' : 'countryside'), level);
+  await continueIntro(page);
   await page.waitForFunction((key) => game.scene.isActive(key) && game.scene.getScene(key).player.body.blocked.down, level);
 }
 
@@ -269,6 +271,7 @@ test('touch crouch and jump do not push Claudia below solid ground', async ({ br
     await page.goto('/?touch=1');
     await page.waitForFunction(() => game.scene.isActive('MenuScene'));
     await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
+    await continueIntro(page);
     await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
     await trackPlayer(page, 'CountrysideScene');
     const cdp = await context.newCDPSession(page);
@@ -295,6 +298,7 @@ test('touch crouch toggles on each tap and jump clears it', async ({ browser }) 
     await page.goto('/?touch=1');
     await page.waitForFunction(() => game.scene.isActive('MenuScene'));
     await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
+    await continueIntro(page);
     await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
     const cdp = await context.newCDPSession(page);
     const tap = async (input) => {

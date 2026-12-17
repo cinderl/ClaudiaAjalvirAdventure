@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { continueIntro } from './intro-helpers.js';
 
 test('the stork level uses a lowered collider without changing other levels', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
+  await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('square'));
+  await continueIntro(page);
   const measurements = await page.evaluate(async () => {
-    const menu = game.scene.getScene('MenuScene');
-    menu.startLevel('square');
     await new Promise((resolve) => {
       const poll = () => game.scene.isActive('SquareScene') ? resolve() : requestAnimationFrame(poll);
       poll();

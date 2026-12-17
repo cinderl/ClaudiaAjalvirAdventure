@@ -1,5 +1,5 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../core/constants.js';
-import { LEVELS, getLevelIndex } from '../levels/registry.js';
+import { LEVELS } from '../levels/registry.js';
 import { runState } from '../core/services.js';
 import { addAudioButton, addFullscreenButton, addTitle, button, panel, requestFullscreen, text } from '../ui/widgets.js';
 import { prepareEnemyThumbnailTextures } from '../entities/enemies.js';
@@ -107,9 +107,8 @@ export class MenuScene extends Phaser.Scene {
     const store = this.registry.get('store');
     const saved = store.snapshot();
     store.patch({ lastLevel: id, checkpoints: { ...saved.checkpoints, [id]: 0 } });
-    const index = getLevelIndex(id);
     runState.reset();
     this.cameras.main.fadeOut(240, 20, 30, 50);
-    this.time.delayedCall(250, () => this.scene.start(LEVELS[index].scene, { levelId: id, restart: true }));
+    this.time.delayedCall(250, () => this.scene.start('LevelIntroScene', { levelId: id, restart: true }));
   }
 }

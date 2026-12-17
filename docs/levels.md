@@ -6,11 +6,13 @@ All levels are immediately selectable. Definitions in `src/levels/definitions.js
 
 1. Add a definition with a unique stable `id`, width, theme and all arrays expected by the shared scene. Ground segments use `{ x, y, width, height, kind }`; the origin is their top-left. The first checkpoint should match `spawn`. Keep subsequent checkpoints ordered by increasing x and on safe ground.
 2. Create a concrete class extending `BaseLevelScene` with a unique scene key in `src/scenes/LevelScenes.js`.
-3. Register the scene in `src/main.js` and add metadata (`id`, `number`, `name`, `shortName`, `scene`, `description`, `accent`, `difficulty`) to `src/levels/registry.js`.
+3. Register the scene in `src/main.js` and add metadata (`id`, `number`, `name`, `shortName`, `scene`, `description`, `introduction`, `accent`, `difficulty`) to `src/levels/registry.js`. Add its introduction background in `src/scenes/LevelIntroScene.js`.
 4. Add an environment theme or reuse an existing theme. Add new enemy behaviours as reusable entities rather than custom scene callbacks where practical.
 5. Add validation and browser coverage, build, and play through from the beginning and every checkpoint. Verify pits, tunnel clearance, camera bounds, goal access and mobile controls.
 
 The title screen pages through level cards in pairs when the registry contains more than two entries. Existing optional `conveyors`, `steamVents` and `cogs` arrays configure factory hazards. Add a theme-specific background and reusable hazard data for new environments rather than hard-coding future level-specific behaviour in the base scene.
+
+Selecting, advancing to, restarting or replaying a level shows its introduction before gameplay starts. Continuing from a checkpoint skips the introduction.
 
 Low tunnel clearance must be at least 62 px and less than 106 px with the current player body. Place moving-platform and gap landing points comfortably inside the jump envelope documented in [physics.md](physics.md). Use `?debug=1` to inspect bodies.
 

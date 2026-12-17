@@ -648,10 +648,13 @@ export class BaseLevelScene extends Phaser.Scene {
 
 export function recycleProjectile(shot) {
   if (!shot?.active) return;
+  shot.anims?.stop();
   shot.setActive(false).setVisible(false).setVelocity(0, 0);
   shot.isDogAttack = false;
   shot.isEgg = false;
   shot.isStorkDrop = false;
+  shot.isFlipFlop = false;
+  shot.isBook = false;
   shot.isFeather = false;
   shot.isDadThrow = false;
   if (shot.body) shot.body.enable = false;

@@ -10,6 +10,7 @@ import homeBackground from '../../img/Home.jpg';
 import mumRunning from '../generated/mum-running.png';
 import mumJump from '../generated/mum-jump.png';
 import mumWave from '../generated/mum-wave.png';
+import flipFlop from '../generated/flipflop.png';
 import schoolBackground from '../../img/School.jpg';
 import teacherRunning from '../generated/teacher-running.png';
 import teacherWave from '../generated/teacher-wave.png';
@@ -48,6 +49,7 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('mum-running-sheet', mumRunning, { frameWidth: 100, frameHeight: 138 });
     this.load.image('mum-jump', mumJump);
     this.load.image('mum-wave', mumWave);
+    this.load.spritesheet('mum-flip-flop-sheet', flipFlop, { frameWidth: 128, frameHeight: 128 });
     this.load.image('school-background', schoolBackground);
     this.load.spritesheet('teacher-running-sheet', teacherRunning, { frameWidth: 100, frameHeight: 138 });
     this.load.image('teacher-wave', teacherWave);

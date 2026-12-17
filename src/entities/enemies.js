@@ -527,7 +527,18 @@ function ensureEnemyTextures(scene) {
     jobs.push({ type: 'storkProjectile', key: STORK_PROJECTILE_TEXTURE, width: 18, height: 22 });
   }
   if (!scene.textures.exists(FLIP_FLOP_TEXTURE)) {
-    jobs.push({ type: 'flipFlop', key: FLIP_FLOP_TEXTURE, width: 30, height: 17 });
+    const sourceKey = 'mum-flip-flop-sheet';
+    if (scene.textures.exists(sourceKey)) {
+      for (let frame = 0; frame < 8; frame += 1) {
+        jobs.push({
+          type: 'flipFlopFrame', frame,
+          key: frame === 0 ? FLIP_FLOP_TEXTURE : `${FLIP_FLOP_TEXTURE}-${frame}`,
+          width: 128, height: 128,
+        });
+      }
+    } else {
+      jobs.push({ type: 'flipFlop', key: FLIP_FLOP_TEXTURE, width: 30, height: 17 });
+    }
   }
   if (!scene.textures.exists(BOOK_TEXTURE)) {
     jobs.push({ type: 'book', key: BOOK_TEXTURE, width: 30, height: 22 });
@@ -558,6 +569,13 @@ function ensureEnemyTextures(scene) {
         canvas.refresh();
         continue;
       }
+      if (job.type === 'flipFlopFrame') {
+        const canvas = scene.textures.createCanvas(job.key, job.width, job.height);
+        const source = scene.textures.get('mum-flip-flop-sheet').getSourceImage();
+        canvas.getContext().drawImage(source, job.frame * job.width, 0, job.width, job.height, 0, 0, job.width, job.height);
+        canvas.refresh();
+        continue;
+      }
       graphics.clear();
       if (job.type === 'sprout') drawSprout(graphics, job.frame);
       else if (job.type === 'beetle') drawBeetle(graphics, job.frame);
@@ -580,6 +598,14 @@ function ensureEnemyTextures(scene) {
   } finally {
     graphics.destroy();
   }
+}
+
+function ensureFlipFlopAnimation(scene) {
+  if (!scene?.anims || scene.anims.exists(`${FLIP_FLOP_TEXTURE}-spin`)) return;
+  const frames = Array.from({ length: 8 }, (_, index) => ({
+    key: index === 0 ? FLIP_FLOP_TEXTURE : `${FLIP_FLOP_TEXTURE}-${index}`,
+  }));
+  scene.anims.create({ key: `${FLIP_FLOP_TEXTURE}-spin`, frames, frameRate: 16, repeat: -1 });
 }
 
 function finiteOption(value, fallback, minimum = -Infinity) {
@@ -619,6 +645,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const config = ENEMY_CONFIG[enemyType];
     if (!config) throw new RangeError(`Unknown enemy type: ${enemyType}`);
     ensureEnemyTextures(scene);
+    ensureFlipFlopAnimation(scene);
     super(scene, x, y, textureKey(enemyType, 0));
 
     options = options && typeof options === 'object' ? options : {};
@@ -1115,7 +1142,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const projectile = projectiles.get(startX, startY, STORK_PROJECTILE_TEXTURE);
     if (!projectile) return false;
 
+    projectile.anims?.stop();
     projectile.setTexture(STORK_PROJECTILE_TEXTURE);
+    projectile.setOrigin(0.5, 0.5);
+    projectile.setDisplaySize(18, 22);
     projectile.setActive(true);
     projectile.setVisible(true);
     projectile.setPosition(startX, startY);
@@ -1126,8 +1156,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.setDepth(DEPTH.projectile);
     projectile.enableBody(true, startX, startY, true, true);
     projectile.body.setAllowGravity(false);
-    projectile.body.setSize(14, 18);
-    projectile.body.setOffset(2, 2);
+    projectile.body.setSize(18, 22).setOffset(0, 0);
     projectile.body.reset(startX, startY);
 
     // Lead Claudia slightly, but cap the sideways speed so a moving player can
@@ -1143,6 +1172,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.isFlipFlop = false;
     projectile.isBook = false;
     projectile.isDadThrow = false;
+    projectile.isFeather = false;
     this.scene?.audio?.play?.('enemyShoot');
     return true;
   }
@@ -1155,10 +1185,13 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const projectile = projectiles.get(startX, startY, EGG_TEXTURE);
     if (!projectile) return false;
 
+    projectile.anims?.stop();
     projectile.setTexture(EGG_TEXTURE).setActive(true).setVisible(true)
       .setPosition(startX, startY).setAlpha(1).setScale(1).setRotation(0).clearTint().setDepth(DEPTH.projectile);
+    projectile.setOrigin(0.5, 0.5);
+    projectile.setDisplaySize(18, 24);
     projectile.enableBody(true, startX, startY, true, true);
-    projectile.body.setAllowGravity(false).setSize(14, 19).setOffset(2, 2).reset(startX, startY);
+    projectile.body.setAllowGravity(false).setSize(18, 24).setOffset(0, 0).reset(startX, startY);
     let dx = target.x - startX;
     let dy = target.y - startY;
     const distance = Math.hypot(dx, dy) || 1;
@@ -1172,6 +1205,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.isFlipFlop = false;
     projectile.isBook = false;
     projectile.isDadThrow = false;
+    projectile.isFeather = false;
     this.scene?.audio?.play?.('enemyShoot');
     return true;
   }
@@ -1192,6 +1226,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const projectile = projectiles.get(startX, startY, projectileTexture);
     if (!projectile) return false;
 
+    // Projectiles share a pool. Stop a prior Mum flip-flop animation before
+    // changing textures, or its next animation tick can overwrite this shot.
+    projectile.anims?.stop();
     projectile.setTexture(projectileTexture);
     projectile.setActive(true);
     projectile.setVisible(true);
@@ -1202,7 +1239,17 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.setDepth(DEPTH.projectile);
     projectile.enableBody(true, startX, startY, true, true);
     projectile.body.setAllowGravity(false);
-    projectile.body.setSize(projectile.width, projectile.height).setOffset(0, 0);
+    if (this.enemyType === 'mum') {
+      projectile.setDisplaySize(42, 42);
+      projectile.setOrigin(0.5, 0.5);
+      projectile.body.setSize(100, 100).setOffset(14, 14);
+      projectile.anims?.play(`${FLIP_FLOP_TEXTURE}-spin`, true);
+    } else {
+      projectile.anims?.stop();
+      projectile.setOrigin(0.5, 0.5);
+      projectile.body.setSize(projectile.width, projectile.height).setOffset(0, 0);
+      projectile.setDisplaySize(projectile.width, projectile.height);
+    }
 
     let dx = target.x - startX;
     let dy = target.y - startY;

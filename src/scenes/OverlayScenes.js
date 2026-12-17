@@ -21,8 +21,7 @@ class OverlayScene extends Phaser.Scene {
   restartLevel() {
     runState.retryLevel();
     this.stopLevel();
-    const level = getLevel(this.levelId);
-    this.scene.start(level.scene, { levelId: this.levelId, restart: true });
+    this.scene.start('LevelIntroScene', { levelId: this.levelId, restart: true });
   }
 }
 
@@ -73,7 +72,7 @@ export class LevelCompleteScene extends OverlayScene {
         const saved = store.snapshot();
         store.patch({ lastLevel: next.id, checkpoints: { ...saved.checkpoints, [next.id]: 0 } });
         this.stopLevel();
-        this.scene.start(next.scene, { levelId: next.id, restart: true });
+        this.scene.start('LevelIntroScene', { levelId: next.id, restart: true });
       }, { width: 340, color: 0x4385be, fontSize: 19 });
     } else {
       text(this, 520, 316, 'Thank you for playing!', 20, { color: '#fff5d6' });

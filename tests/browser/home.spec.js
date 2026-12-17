@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { continueIntro } from './intro-helpers.js';
 
 async function start(page) {
   await page.goto('/');
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
   await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('home'));
+  await continueIntro(page);
   await page.waitForFunction(() => game.scene.isActive('HomeScene') && game.scene.getScene('HomeScene').boss?.body.blocked.down);
 }
 
@@ -22,6 +24,7 @@ test('the home arena uses the supplied background and Mum sprite sheet', async (
       attackCooldown: scene.boss.config.cooldown,
       frameSize: [firstFrame.width, firstFrame.height],
       jumpFrameSize: [scene.textures.get('mum-jump').getSourceImage().width, scene.textures.get('mum-jump').getSourceImage().height],
+      flipFlopSheetSize: [scene.textures.get('mum-flip-flop-sheet').getSourceImage().width, scene.textures.get('mum-flip-flop-sheet').getSourceImage().height],
       transparentCorner: pixel[3],
     };
   });
@@ -29,6 +32,7 @@ test('the home arena uses the supplied background and Mum sprite sheet', async (
     background: [960, 540], sheetSize: [400, 138], frameCount: 4,
     attackCooldown: 2000,
     frameSize: [100, 138], jumpFrameSize: [100, 138], transparentCorner: 0,
+    flipFlopSheetSize: [1024, 128],
   });
 });
 
@@ -77,6 +81,9 @@ test('Mum dodges shots and throws damaging flip-flops', async ({ page }) => {
       facingClaudia: scene.boss.facing === -1,
       jumpSpeed: scene.boss.config.jumpSpeed,
       projectile: projectile?.texture.key,
+      projectileSize: projectile && [projectile.displayWidth, projectile.displayHeight],
+      projectileAnimation: projectile?.anims.currentAnim?.key,
+      projectileFrameCount: projectile?.anims.currentAnim?.frames.length,
       vx: projectile?.body.velocity.x,
     };
   });
@@ -84,6 +91,9 @@ test('Mum dodges shots and throws damaging flip-flops', async ({ page }) => {
   expect(shot.facingClaudia).toBe(true);
   expect(shot.jumpSpeed).toBe(620);
   expect(shot.projectile).toBe('claudia-ajalvir-enemy-flip-flop');
+  expect(shot.projectileSize).toEqual([42, 42]);
+  expect(shot.projectileAnimation).toBe('claudia-ajalvir-enemy-flip-flop-spin');
+  expect(shot.projectileFrameCount).toBe(8);
   expect(shot.vx).toBeLessThan(0);
   expect(await page.evaluate(() => game.scene.getScene('HomeScene').boss.texture.key)).toBe('mum-jump');
   expect(errors).toEqual([]);

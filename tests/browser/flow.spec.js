@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { continueIntro } from './intro-helpers.js';
 
 // These integration fixtures move the player to specific level features so
 // rare recovery paths can be tested without a long, fragile scripted run.
@@ -6,6 +7,7 @@ async function start(page, key = 'CountrysideScene') {
   await page.goto('/');
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
   await page.evaluate((sceneKey) => window.game.scene.getScene('MenuScene').startLevel(sceneKey === 'FactoryScene' ? 'factory' : 'countryside'), key);
+  await continueIntro(page);
   await page.waitForFunction((sceneKey) => window.game?.scene.isActive(sceneKey), key);
   await page.waitForFunction((sceneKey) => Boolean(window.game.scene.getScene(sceneKey).player?.body), key);
 }
@@ -46,6 +48,7 @@ test('checkpoint persists through reload but selecting the level starts from the
   await page.reload();
   await page.waitForFunction(() => game.scene.isActive('MenuScene'));
   await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
+  await continueIntro(page);
   await page.waitForFunction(() => game.scene.isActive('CountrysideScene'));
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.x)).toBeLessThan(200);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('claudia-ajalvir-save-v1')).checkpoints.countryside)).toBe(0);

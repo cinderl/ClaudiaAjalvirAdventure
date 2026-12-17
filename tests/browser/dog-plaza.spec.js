@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { continueIntro } from './intro-helpers.js';
 
 for (const { levelId, sceneKey, name } of [
   { levelId: 'square', sceneKey: 'SquareScene', name: 'La Plaza' },
@@ -8,6 +9,7 @@ for (const { levelId, sceneKey, name } of [
     await page.goto('/');
     await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
     await page.evaluate((id) => game.scene.getScene('MenuScene').startLevel(id), levelId);
+    await continueIntro(page);
     await page.waitForFunction((key) => {
       const scene = game.scene.getScene(key);
       return scene?.player?.body.blocked.down;
