@@ -47,6 +47,36 @@ test('patio panorama covers the full camera scroll without repeating', async ({ 
   expect(panorama.displayHeight).toBe(450);
 });
 
+test('Mum and Dad keep running animations when blocked at their patrol edges', async ({ page }) => {
+  await startPatio(page);
+
+  for (const enemyType of ['mum', 'dad']) {
+    await page.evaluate((type) => {
+      const scene = game.scene.getScene('PatioScene');
+      const enemy = scene.enemies.getChildren().find((item) => item.enemyType === type);
+      const playerX = enemy.patrolRight + 120;
+      scene.player.body.reset(playerX, 448);
+      enemy.setPosition(enemy.patrolRight, 440);
+      enemy.body.reset(enemy.patrolRight, 440);
+      enemy.setVelocity(0, 0);
+    }, enemyType);
+
+    const initialFrame = await page.evaluate((type) => game.scene.getScene('PatioScene')
+      .enemies.getChildren().find((item) => item.enemyType === type)._animationFrame, enemyType);
+    await expect.poll(() => page.evaluate((type) => game.scene.getScene('PatioScene')
+      .enemies.getChildren().find((item) => item.enemyType === type)._animationFrame, enemyType))
+      .not.toBe(initialFrame);
+
+    const state = await page.evaluate((type) => {
+      const enemy = game.scene.getScene('PatioScene').enemies.getChildren()
+        .find((item) => item.enemyType === type);
+      return { velocityX: enemy.body.velocity.x, grounded: enemy.body.blocked.down || enemy.body.touching.down };
+    }, enemyType);
+    expect(state.velocityX).toBeCloseTo(0, 0);
+    expect(state.grounded).toBe(true);
+  }
+});
+
 test('Dad throws an interceptable mug and guards the exit', async ({ page }) => {
   await startPatio(page);
   const shot = await page.evaluate(() => {

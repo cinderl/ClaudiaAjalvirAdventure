@@ -20,7 +20,7 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
         .map((block) => ({ width: block.platformArtwork.displayWidth, collisionWidth: block.width, texture: block.platformArtwork.texture.key,
           artworkGrassY: block.platformArtwork.y + block.platformArtwork.displayHeight * [34 / 105, 36 / 125, 31 / 93, 33 / 131][Number(block.platformArtwork.texture.key.slice(-1))],
            collisionY: block.body.top, offsetY: block.platformSurfaceOffsetY })),
-        ground: scene.solids.getChildren().filter((block) => block.groundSurfaceOffsetY)
+        groundArtwork: scene.solids.getChildren().filter((block) => block.groundSurfaceOffsetY)
          .map((block) => ({ authoredY: block.y, surfaceY: block.body.top, surfaceOffsetY: block.groundSurfaceOffsetY, bodyHeight: block.body.height })),
         legacyObstacles: scene.solids.getChildren().filter((block) => block.isSolid && block.y < 440 && !block.oneWay).length,
       enemies: ['hunter', 'veal', 'seal', 'peacock'].map((type) => {
@@ -48,8 +48,8 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
   expect(new Set(art.platformArtwork.map(({ width }) => width)).size).toBeGreaterThan(1);
   expect(new Set(art.platformArtwork.map(({ texture }) => texture)).size).toBe(4);
   expect(art.platformArtwork.every(({ artworkGrassY, collisionY, offsetY }) => offsetY > 0 && Math.abs(artworkGrassY - collisionY) < 4)).toBe(true);
-  expect(art.ground).toHaveLength(4);
-  expect(art.ground.every(({ authoredY, surfaceY, surfaceOffsetY }) => surfaceOffsetY === 36 && Math.abs(surfaceY - authoredY - surfaceOffsetY) < 1)).toBe(true);
+  expect(art.groundArtwork).toHaveLength(4);
+  expect(art.groundArtwork.every(({ authoredY, surfaceY, surfaceOffsetY }) => surfaceOffsetY === 36 && Math.abs(surfaceY - authoredY - surfaceOffsetY) < 1)).toBe(true);
   expect(art.legacyObstacles).toBe(0);
   expect(art.enemies).toEqual([
     { type: 'hunter', frames: 8, loaded: true, peacockHeadPixels: undefined },

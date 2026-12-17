@@ -7,7 +7,7 @@ import { suppressBrowserMenus } from './input/preventBrowserMenus.js';
 import { BootScene } from './scenes/BootScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { CountrysideScene, FactoryScene, BullringScene, SquareScene, PeacockScene, HomeScene, SchoolScene, PatioScene } from './scenes/LevelScenes.js';
-import { GameOverScene, LevelCompleteScene, PauseScene } from './scenes/OverlayScenes.js';
+import { CreditsScene, GameOverScene, LevelCompleteScene, PauseScene } from './scenes/OverlayScenes.js';
 import { prepareInstalledOrientation, toggleFullscreen } from './ui/widgets.js';
 
 suppressBrowserMenus();
@@ -39,7 +39,7 @@ const config = {
     default: 'arcade',
     arcade: { gravity: { y: PLAYER_PHYSICS.gravity }, debug: new URLSearchParams(location.search).has('debug'), fps: 60 },
   },
-  scene: [BootScene, MenuScene, CountrysideScene, FactoryScene, BullringScene, SquareScene, PeacockScene, HomeScene, SchoolScene, PatioScene, PauseScene, LevelCompleteScene, GameOverScene],
+  scene: [BootScene, MenuScene, CountrysideScene, FactoryScene, BullringScene, SquareScene, PeacockScene, HomeScene, SchoolScene, PatioScene, PauseScene, LevelCompleteScene, GameOverScene, CreditsScene],
   input: { activePointers: 4 },
   disableContextMenu: true,
   callbacks: {

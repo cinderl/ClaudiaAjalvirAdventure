@@ -275,6 +275,37 @@ test('running animation uses the eight frames from img/ClaudiaRunning.jpg', asyn
   }
 });
 
+test('fullscreen and sound buttons stay fixed while a level camera scrolls', async ({ page }) => {
+  await openMenu(page);
+  await startCountryside(page);
+
+  await page.keyboard.down('ArrowRight');
+  try {
+    await page.waitForFunction(() => window.game.scene.getScene('CountrysideScene').cameras.main.scrollX > 0, null, { timeout: 10_000 });
+  } finally {
+    await page.keyboard.up('ArrowRight');
+  }
+
+  const controls = await page.evaluate(() => {
+    const scene = window.game.scene.getScene('CountrysideScene');
+    return {
+      cameraScrollX: scene.cameras.main.scrollX,
+      buttons: [scene.fullscreenButton, scene.audioButton].map((button) => ({
+        x: button.x,
+        y: button.y,
+        scrollFactorX: button.scrollFactorX,
+        scrollFactorY: button.scrollFactorY,
+      })),
+    };
+  });
+
+  expect(controls.cameraScrollX).toBeGreaterThan(0);
+  expect(controls.buttons).toEqual([
+    { x: 798, y: 41, scrollFactorX: 0, scrollFactorY: 0 },
+    { x: 851, y: 41, scrollFactorX: 0, scrollFactorY: 0 },
+  ]);
+});
+
 test('F toggles fullscreen on and off', async ({ page }) => {
   await openMenu(page);
   await page.keyboard.press('f');
@@ -310,6 +341,40 @@ test('main menu shows all registered level choices without a separate Play contr
   expect(heroine).toMatchObject({ x: 790, visible: true });
   expect(heroine.width).toBeGreaterThan(180);
   expect(labels.some((label) => /\bLOCKED\b|🔒/i.test(label.text))).toBe(false);
+});
+
+test('credits page shows the family dedication and returns to the main menu', async ({ page }) => {
+  await openMenu(page);
+  const creditsButton = await page.evaluate(() => {
+    const button = game.scene.getScene('MenuScene').children.list
+      .find((child) => child.label?.text.includes('CRÉDITOS'));
+    return button && { x: button.x, y: button.y };
+  });
+  expect(creditsButton).toEqual({ x: 170, y: 486 });
+  await clickCanvasPoint(page, creditsButton);
+  await waitForScene(page, 'CreditsScene');
+
+  const credits = await page.evaluate(() => {
+    const scene = game.scene.getScene('CreditsScene');
+    return {
+      dedication: scene.children.list.find((child) => child.text?.includes('Hecho por papá'))?.text,
+      characters: scene.children.list.filter((child) => ['claudia-wave', 'mum-wave', 'dad-wave', 'dog-running-sheet']
+        .includes(child.texture?.key)).map((child) => child.texture.key),
+      backButton: scene.children.list.find((child) => child.label?.text.includes('VOLVER'))?.label.text,
+    };
+  });
+  expect(credits.dedication).toBe('Hecho por papá en 2026. ¡Feliz Cumpleaños!');
+  expect(credits.characters).toEqual(expect.arrayContaining(['claudia-wave', 'mum-wave', 'dad-wave', 'dog-running-sheet']));
+  expect(credits.backButton).toContain('VOLVER');
+
+  const returnButton = await page.evaluate(() => {
+    const button = game.scene.getScene('CreditsScene').children.list
+      .find((child) => child.label?.text.includes('VOLVER'));
+    return button && { x: button.x, y: button.y };
+  });
+  expect(returnButton).toBeTruthy();
+  await clickCanvasPoint(page, returnButton);
+  await waitForScene(page, MENU_SCENE);
 });
 
 for (const level of LEVELS) {

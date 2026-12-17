@@ -77,6 +77,11 @@ export class MenuScene extends Phaser.Scene {
       card.label.setPosition(-48, 0).setOrigin(0, 0.5).setAlign('left').setWordWrapWidth(178, true);
     });
 
+    button(this, 170, 486, '★  CRÉDITOS', () => {
+      this.audio.unlock();
+      this.scene.start('CreditsScene');
+    }, { width: 190, height: 42, fontSize: 16, color: 0x536b7c });
+
     text(this, 26, 516, 'From Dad to Claudia · 2026', 11, { originX: 0, strokeThickness: 2, color: '#fff5d6' });
     text(this, 260, 516, '← → MOVE  ·  ↑ / SPACE JUMP  ·  ↓ CROUCH  ·  Z STAR  ·  X DOG  ·  ESC PAUSE  ·  Touch controls on mobile', 11, { originX: 0, strokeThickness: 2, color: '#fff5d6' });
     text(this, 934, 530, `BEST  ${String(Math.max(0, ...Object.values(save.bestScores))).padStart(6, '0')}`, 11, { originX: 1, strokeThickness: 2 });

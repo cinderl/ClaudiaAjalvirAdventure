@@ -22,7 +22,6 @@ test('player and enemies settle on the ground without losing health', async ({ p
     const scene = game.scene.getScene('CountrysideScene');
     const enemy = scene.enemies.getChildren().find((item) => item.enemyType === 'veal');
     enemy.speed = 0;
-    enemy.setVelocity(0, 0);
     return Math.round(enemy.body.bottom);
   })).toBe(486);
   expect(await page.evaluate(() => game.scene.getScene('CountrysideScene').health)).toBe(5);
@@ -42,7 +41,7 @@ test('falling into a pit costs health and returns to the checkpoint', async ({ p
 
 test('checkpoint persists through reload but selecting the level starts from the beginning', async ({ page }) => {
   await start(page);
-  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(1935, 448));
+  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(1935, 486));
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('claudia-ajalvir-save-v1')).checkpoints.countryside)).toBe(1);
   await page.reload();
   await page.waitForFunction(() => game.scene.isActive('MenuScene'));
@@ -106,7 +105,7 @@ test('shooting damages and defeats an enemy', async ({ page }) => {
     s.player.body.reset(760, 486);
     const enemy = s.enemies.getChildren()[0];
     enemy.speed = 0;
-    enemy.body.reset(900, 486);
+    enemy.body.reset(900, 440);
     enemy.setVelocity(0, 0);
   });
   await page.keyboard.down('z');
@@ -124,7 +123,7 @@ test('game over offers an unlimited checkpoint retry with restored health', asyn
   await start(page);
   await page.evaluate(() => {
     const s = game.scene.getScene('CountrysideScene');
-    s.player.body.reset(1935, 448);
+    s.player.body.reset(1935, 486);
   });
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').checkpointIndex)).toBe(1);
   await page.evaluate(() => {

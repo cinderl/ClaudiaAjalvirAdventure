@@ -8,7 +8,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from prepare_art import remove_green_matte, remove_black_matte
-from prepare_patio import DAD_BOUNDS, PLATFORM_BOUNDS, create_panorama
+from prepare_patio import DAD_BOUNDS, PLATFORM_BOUNDS, clean_dad_frame, create_panorama
 
 
 class PatioArtTests(unittest.TestCase):
@@ -26,10 +26,18 @@ class PatioArtTests(unittest.TestCase):
     def test_dad_running_frames_keep_their_bodies_without_the_green_screen(self):
         sheet = Image.open(ROOT / 'img/Dad.png').convert('RGBA')
         for left, right in DAD_BOUNDS:
-            frame = remove_green_matte(sheet.crop((left, 440, right, 635)))
-            self.assertGreater(frame.width, 100)
+            frame = clean_dad_frame(sheet.crop((left, 440, right, 635)))
+            self.assertGreater(frame.width, 90)
             self.assertGreater(frame.height, 120)
             self.assertEqual(frame.getchannel('A').getextrema(), (0, 255))
+
+        generated = Image.open(ROOT / 'src/generated/dad-running.png').convert('RGBA')
+        for index in range(4):
+            pixels = generated.crop((index * 100, 0, (index + 1) * 100, 138)).getdata()
+            self.assertFalse(any(
+                alpha and green > 80 and green > red * 1.18 and green > blue * 1.18
+                for red, green, blue, alpha in pixels
+            ), f'green-screen spill remains in Dad running frame {index}')
 
     def test_platforms_are_transparent_and_nonempty(self):
         sheet = Image.open(ROOT / 'img/HomePatioPlatforms.png').convert('RGB')

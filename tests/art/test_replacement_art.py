@@ -72,13 +72,30 @@ class ReplacementArtTests(unittest.TestCase):
                         self.assertFalse(g > max(r, b) + 4 and g > max(r, b) * 1.18,
                                          'green-screen fringe remains on the sprite edge')
 
+        for path in (mum.OUT, mum.JUMP_OUT):
+            generated = Image.open(path).convert('RGBA')
+            pixels = generated.getdata()
+            self.assertFalse(any(
+                alpha and green > 35 and green > red * 1.18 and green > blue * 1.18
+                for red, green, blue, alpha in pixels
+            ), f'green-screen pixels remain after scaling in {path.name}')
+
     def test_teacher_and_stork_green_screen_is_removed(self):
         sheet = Image.open(teacher.SOURCE).convert('RGBA')
         self.assertEqual(sheet.size, (1146, 864))
         for left, right in teacher.BOUNDS:
-            frame = teacher.largest_component(art.remove_green_matte(sheet.crop((left, 440, right, 635))))
+            frame = teacher.largest_component(teacher.clean_teacher_frame(sheet.crop((left, 440, right, 635))))
             self.assertGreater(frame.width, 90)
             self.assertGreater(frame.height, 100)
+
+        generated = Image.open(teacher.OUT).convert('RGBA')
+        for index in range(len(teacher.BOUNDS)):
+            pixels = generated.crop((index * teacher.FRAME_WIDTH, 0,
+                                     (index + 1) * teacher.FRAME_WIDTH, teacher.FRAME_HEIGHT)).getdata()
+            self.assertFalse(any(
+                alpha and green > 80 and green > red * 1.18 and green > blue * 1.18
+                for red, green, blue, alpha in pixels
+            ), f'green-screen spill remains in Teacher running frame {index}')
 
         birds = Image.open(stork.SOURCE).convert('RGBA')
         self.assertEqual(birds.size, stork.SHEET_SIZE)

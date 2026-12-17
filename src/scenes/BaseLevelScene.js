@@ -454,8 +454,8 @@ export class BaseLevelScene extends Phaser.Scene {
     this.pauseButton = text(this, 900, 39, 'Ⅱ', 27, { color: '#fff5d6' }).setScrollFactor(0).setInteractive({ useHandCursor: true });
     this.pauseButton.on('pointerup', () => this.pauseGame());
     this.hud.add(this.pauseButton);
-    addAudioButton(this, 851, 41);
-    addFullscreenButton(this, 798, 41);
+    this.audioButton = addAudioButton(this, 851, 41);
+    this.fullscreenButton = addFullscreenButton(this, 798, 41);
     this.checkpointText = text(this, GAME_WIDTH / 2, 99, '', 19, { color: '#70e1b2' }).setScrollFactor(0).setDepth(DEPTH.hud).setAlpha(0);
     if (this.levelData.theme === 'bullring') {
       const hint = text(this, GAME_WIDTH / 2, 112, 'Bulls chase you! Jump or use the dog to stop them for a moment.', 18, { color: '#fff5d6' })

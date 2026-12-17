@@ -55,7 +55,7 @@ export function addAudioButton(scene, x = GAME_WIDTH - 38, y = 34) {
     const muted = scene.audio.toggle();
     control.label.setText(muted ? '×' : '♪');
   }, { width: 48, height: 44, fontSize: 24, color: 0x354766 });
-  control.setDepth(150);
+  control.setScrollFactor(0).setDepth(150);
   return control;
 }
 
@@ -90,7 +90,7 @@ export function addFullscreenButton(scene, x = GAME_WIDTH - 96, y = 34) {
   const control = button(scene, x, y, label, () => toggleFullscreen(), {
     width: 48, height: 44, fontSize: 24, color: 0x354766,
   });
-  control.setDepth(150);
+  control.setScrollFactor(0).setDepth(150);
   const updateLabel = () => control.label.setText(document.fullscreenElement ? '×' : '⛶');
   document.addEventListener('fullscreenchange', updateLabel);
   scene.events.once('shutdown', () => document.removeEventListener('fullscreenchange', updateLabel));

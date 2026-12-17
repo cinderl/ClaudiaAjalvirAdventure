@@ -48,7 +48,6 @@ test('jumping through a platform from below lands on top and stays there', async
   await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
     scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
-    // The first platform is overhead; the floor collider follows the grass line.
     scene.player.respawn(650, 486);
   });
   await page.waitForFunction(() => {
@@ -71,7 +70,7 @@ test('jumping through a platform from below lands on top and stays there', async
   await page.waitForFunction(() => game.scene.getScene('CountrysideScene').platformLandingTest.landed, null, { timeout: 7000 });
   const landing = await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
-     const platform = scene.solids.getChildren().find((block) => block.x === 560 && block.oneWay);
+    const platform = scene.solids.getChildren().find((block) => block.x === 560 && block.oneWay);
     return { ...scene.platformLandingTest, bottom: scene.player.body.bottom, platformTop: platform.body.top };
   });
   expect(landing.minBottom).toBeLessThan(landing.platformTop);
@@ -79,7 +78,7 @@ test('jumping through a platform from below lands on top and stays there', async
   await page.waitForTimeout(700);
   const settled = await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
-     const platform = scene.solids.getChildren().find((block) => block.x === 560 && block.oneWay);
+    const platform = scene.solids.getChildren().find((block) => block.x === 560 && block.oneWay);
     return { bottom: scene.player.body.bottom, platformTop: platform.body.top, blocked: scene.player.body.blocked.down || scene.player.body.touching.down };
   });
   expect(settled.blocked).toBe(true);
@@ -269,8 +268,7 @@ test('touch crouch and jump do not push Claudia below solid ground', async ({ br
   try {
     await page.goto('/?touch=1');
     await page.waitForFunction(() => game.scene.isActive('MenuScene'));
-    const box = await page.locator('canvas').boundingBox();
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height * (382 / 540));
+    await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
     await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
     await trackPlayer(page, 'CountrysideScene');
     const cdp = await context.newCDPSession(page);

@@ -1,7 +1,7 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../core/constants.js';
 import { getLevel, getNextLevel } from '../levels/registry.js';
 import { runState } from '../core/services.js';
-import { button, panel, text } from '../ui/widgets.js';
+import { addAudioButton, addFullscreenButton, button, panel, text } from '../ui/widgets.js';
 
 class OverlayScene extends Phaser.Scene {
   constructor(key) { super(key); }
@@ -99,5 +99,44 @@ export class GameOverScene extends OverlayScene {
     }, { width: 365, fontSize: 18 });
     button(this, 480, 353, '↻  RESTART LEVEL', () => this.restartLevel(), { color: 0x536b7c, fontSize: 18 });
     button(this, 480, 414, '⌂  MAIN MENU', () => this.goMenu(), { width: 220, height: 48, color: 0x536b7c, fontSize: 17 });
+  }
+}
+
+export class CreditsScene extends Phaser.Scene {
+  constructor() { super('CreditsScene'); }
+
+  create() {
+    this.audio = this.registry.get('audio');
+    this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'intro-church')
+      .setDisplaySize(GAME_WIDTH, GAME_HEIGHT).setDepth(-100);
+    this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'intro-trees-overlay')
+      .setDisplaySize(GAME_WIDTH, GAME_HEIGHT).setDepth(-99);
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x17223b, 0.36).setDepth(-98);
+    panel(this, 95, 38, 770, 462, 0x17223b, 0.78);
+    text(this, GAME_WIDTH / 2, 83, 'CRÉDITOS', 34, { color: '#ffd166' });
+    text(this, GAME_WIDTH / 2, 127, 'Una aventura hecha con mucho cariño', 17, { color: '#fff5d6' });
+
+    const claudia = this.add.image(280, 412, 'claudia-wave').setOrigin(0.5, 1);
+    claudia.setScale(205 / claudia.height);
+    this.tweens.add({ targets: claudia, angle: { from: -1, to: 1 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+
+    const mum = this.add.image(585, 412, 'mum-wave').setOrigin(0.5, 1);
+    mum.setScale(190 / mum.height);
+    const dad = this.add.image(755, 412, 'dad-wave').setOrigin(0.5, 1);
+    dad.setScale(190 / dad.height);
+
+    if (!this.anims.exists('credits-dog-run')) {
+      this.anims.create({ key: 'credits-dog-run', frames: this.anims.generateFrameNumbers('dog-running-sheet', { start: 0, end: 7 }), frameRate: 8, repeat: -1 });
+    }
+    this.add.sprite(370, 412, 'dog-running-sheet', 0).setOrigin(0.5, 1).setScale(1.15).play('credits-dog-run');
+
+    text(this, GAME_WIDTH / 2, 455, 'Hecho por papá en 2026. ¡Feliz Cumpleaños!', 23, { color: '#fff5d6' });
+    button(this, GAME_WIDTH / 2, 522, '←  VOLVER', () => this.scene.start('MenuScene'), {
+      width: 190, height: 44, fontSize: 17, color: 0x4385be,
+    });
+    addAudioButton(this);
+    addFullscreenButton(this);
+    this.audio.startMusic('countryside');
+    this.events.once('shutdown', () => this.audio.stopMusic());
   }
 }

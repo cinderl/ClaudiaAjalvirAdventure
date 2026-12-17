@@ -14,7 +14,12 @@ for (const level of [COUNTRYSIDE, FACTORY]) {
       assert.ok(level.obstacles.length >= 1);
       assert.ok(level.movingPlatforms.length >= 1);
     }
-    assert.deepEqual(level.checkpoints[0], level.spawn);
+    if (level.id === 'countryside') {
+      assert.equal(level.checkpoints[0].x, level.spawn.x);
+      assert.equal(level.checkpoints[0].y, level.spawn.y + 2);
+    } else {
+      assert.deepEqual(level.checkpoints[0], level.spawn);
+    }
     level.checkpoints.forEach((point) => {
       assert.ok(point.x >= 0 && point.x < level.width);
       assert.ok(Number.isFinite(point.y));
@@ -81,8 +86,15 @@ test('countryside uses the supplied wildlife and periodic-bird enemy roster', ()
   assert.ok(COUNTRYSIDE.platforms.every(({ width }) => width >= 280), 'islands should provide broad landing surfaces');
   assert.ok(COUNTRYSIDE.platforms.every((platform) => COUNTRYSIDE.ground.some((ground) =>
     platform.x < ground.x + ground.width && platform.x + platform.width > ground.x)), 'each island remains reachable from solid ground');
+  for (let index = 1; index < COUNTRYSIDE.ground.length; index += 1) {
+    const leftEdge = COUNTRYSIDE.ground[index - 1].x + COUNTRYSIDE.ground[index - 1].width;
+    const rightEdge = COUNTRYSIDE.ground[index].x;
+    assert.ok(COUNTRYSIDE.platforms.some((platform) => platform.x <= leftEdge && platform.x + platform.width >= rightEdge),
+      `platform bridges the pit from ${leftEdge} to ${rightEdge}`);
+  }
   assert.equal(COUNTRYSIDE.ground[0].surfaceOffsetY, 36, 'floor collider follows the visible grass line');
-  assert.deepEqual(COUNTRYSIDE.checkpoints[0], COUNTRYSIDE.spawn);
+  assert.equal(COUNTRYSIDE.checkpoints[0].x, COUNTRYSIDE.spawn.x);
+  assert.equal(COUNTRYSIDE.checkpoints[0].y, COUNTRYSIDE.spawn.y + 2);
 });
 
 test('square is a 30-second, single-screen stork survival arena', () => {

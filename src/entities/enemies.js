@@ -742,6 +742,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     if (Math.abs((this.scene?.player?.x ?? this.spawnX) - this.spawnX) > this.activeRange) {
       this.setVelocityX(0);
       if (this.config.flying) this.setVelocityY(0);
+      if (this.scene?.level?.id === 'patio' && ['mum', 'dad'].includes(this.enemyType)) {
+        this._animateWalk(dt, isGrounded(this.body) && !this._isDodgingShot);
+      }
       this._updateHealthBar();
       return;
     }
@@ -1047,7 +1050,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.setVelocityX(0);
     }
     const grounded = isGrounded(this.body);
-    if (!this._isDodgingShot) this._animateWalk(dt, grounded && Math.abs(this.body.velocity.x) > 1);
+    const patioPursuer = this.scene?.level?.id === 'patio' && ['mum', 'dad'].includes(this.enemyType);
+    if (!this._isDodgingShot) {
+      this._animateWalk(dt, grounded && (patioPursuer || Math.abs(this.body.velocity.x) > 1));
+    }
 
     // React to shots travelling towards Mum, but leave a cooldown so she can
     // be hit between jumps and cannot dodge indefinitely in mid-air.
