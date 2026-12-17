@@ -32,7 +32,7 @@ test('clamp handles either boundary', () => {
 
 test('save sanitization rejects malformed ids, checkpoints and scores', () => {
   const save = sanitize({ version: 1, lastLevel: 'bad', completed: ['factory', 'bad', 'factory'], checkpoints: { countryside: 2, factory: -4 }, bestScores: { factory: 99.8, bad: 50 }, muted: true });
-  assert.equal(save.lastLevel, 'square');
+  assert.equal(save.lastLevel, 'patio');
   assert.deepEqual(save.completed, ['factory']);
   assert.deepEqual(save.checkpoints, { countryside: 2 });
   assert.deepEqual(save.bestScores, { factory: 99 });
@@ -46,7 +46,7 @@ test('old save versions safely reset', () => {
 test('denied storage falls back to memory and play can continue', () => {
   const storage = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
   const store = new SaveStore(storage);
-  assert.equal(store.load().lastLevel, 'square');
+  assert.equal(store.load().lastLevel, 'patio');
   store.selectLevel('factory');
   assert.equal(store.snapshot().lastLevel, 'factory');
   assert.equal(store.available, false);
@@ -56,22 +56,22 @@ test('all levels are registered and directly selectable', () => {
   assert.ok(LEVELS.length >= 2);
   assert.equal(getLevel('factory').id, 'factory');
   assert.equal(getNextLevel('countryside').id, 'school');
-  assert.equal(getNextLevel('patio').id, 'factory');
+  assert.equal(getNextLevel('patio').id, 'square');
   assert.equal(getNextLevel('square').id, 'peacock');
   assert.equal(getNextLevel('peacock').id, 'countryside');
   assert.equal(getNextLevel('school').id, 'bullring');
   assert.equal(getNextLevel('bullring').id, 'home');
-  assert.equal(getNextLevel('home').id, 'patio');
+  assert.equal(getNextLevel('home').id, 'factory');
   assert.equal(getNextLevel('factory'), null);
-  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['square', 1], ['peacock', 2], ['countryside', 3], ['school', 4], ['bullring', 5], ['home', 6], ['patio', 7], ['factory', 8]]);
+  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['patio', 1], ['square', 2], ['peacock', 3], ['countryside', 4], ['school', 5], ['bullring', 6], ['home', 7], ['factory', 8]]);
 });
 
-test('inserting Patio preserves factory save data', () => {
-  const save = sanitize({ version: 1, lastLevel: 'factory', completed: ['factory'], checkpoints: { factory: 3 }, bestScores: { factory: 5000 } });
+test('reordering levels preserves existing save data by level ID', () => {
+  const save = sanitize({ version: 1, lastLevel: 'factory', completed: ['patio', 'square', 'factory'], checkpoints: { patio: 2, countryside: 1, factory: 3 }, bestScores: { square: 500, factory: 5000 } });
   assert.equal(save.lastLevel, 'factory');
-  assert.deepEqual(save.completed, ['factory']);
-  assert.equal(save.checkpoints.factory, 3);
-  assert.equal(save.bestScores.factory, 5000);
+  assert.deepEqual(save.completed, ['patio', 'square', 'factory']);
+  assert.deepEqual(save.checkpoints, { patio: 2, countryside: 1, factory: 3 });
+  assert.deepEqual(save.bestScores, { square: 500, factory: 5000 });
 });
 
 test('checkpoint retry and level restart restore their respective scores', () => {

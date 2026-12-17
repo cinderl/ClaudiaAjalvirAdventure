@@ -344,6 +344,9 @@ test('main menu shows all registered level choices without a separate Play contr
   });
   const levels = buttonLayout.filter((item) => LEVELS.some((level) => level.shortName === item.text));
   expect(levels).toHaveLength(LEVELS.length);
+  expect(levels.map(({ text }) => text)).toEqual([
+    'Patio', 'La Plaza', 'Pavo Real', 'Romería', 'Examen de Mates', 'Capea', 'Mamá', 'Nivel Secreto',
+  ]);
   expect(new Set(levels.map(({ width }) => width)).size).toBe(1);
   expect(new Set(levels.map(({ height }) => height)).size).toBe(1);
   expect(levels.map(({ x, y }) => [x, y])).toEqual([
@@ -415,7 +418,7 @@ for (const level of LEVELS) {
 
 test('selecting Square starts it and ArrowRight moves the player', async ({ page }) => {
   await openMenu(page);
-  await clickLevelChoice(page, LEVELS[0]);
+  await clickLevelChoice(page, LEVELS.find((level) => level.id === 'square'));
   await continueIntro(page);
   await waitForScene(page, 'SquareScene');
   await waitForPlayer(page, 'SquareScene');

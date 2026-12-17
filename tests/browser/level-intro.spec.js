@@ -82,6 +82,22 @@ test('restart, replay and next level show an intro, checkpoint retry does not', 
   expect(await page.evaluate(() => game.scene.getScene('LevelIntroScene').level.id)).toBe('peacock');
 });
 
+for (const [id, sceneKey, nextId] of [
+  ['patio', 'PatioScene', 'square'],
+  ['home', 'HomeScene', 'factory'],
+]) {
+  test(`${id} advances to ${nextId}`, async ({ page }) => {
+    await openIntro(page, id);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((key) => game.scene.isActive(key), sceneKey);
+    await page.evaluate((key) => game.scene.getScene(key).completeLevel(), sceneKey);
+    await page.waitForFunction(() => game.scene.isActive('LevelCompleteScene'));
+    await canvasPoint(page, 500, 326);
+    await page.waitForFunction(() => game.scene.isActive('LevelIntroScene'));
+    expect(await page.evaluate(() => game.scene.getScene('LevelIntroScene').level.id)).toBe(nextId);
+  });
+}
+
 test('touch controls stay hidden until the intro is continued', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();

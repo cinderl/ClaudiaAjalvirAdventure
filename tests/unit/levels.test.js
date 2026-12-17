@@ -55,9 +55,9 @@ test('factory has a boss and conveyor belts', () => {
 });
 
 test('patio is a scrolling route with all five encounters and Dad guarding the exit', () => {
-  assert.equal(LEVELS[6].id, 'patio');
-  assert.equal(LEVELS[6].scene, 'PatioScene');
-  assert.equal(getNextLevel('patio').id, 'factory');
+  assert.equal(LEVELS[0].id, 'patio');
+  assert.equal(LEVELS[0].scene, 'PatioScene');
+  assert.equal(getNextLevel('patio').id, 'square');
   assert.ok(PATIO.width > 4000);
   assert.ok(PATIO.platforms.length >= 8);
   assert.deepEqual(PATIO.checkpoints[0], PATIO.spawn);
@@ -140,8 +140,8 @@ test('Plaza peacock arena keeps Claudia and the peacock aligned to the floor', (
 });
 
 test('peacock follows the square and reuses its boss-arena scenery', () => {
-  assert.equal(LEVELS[1].id, 'peacock');
-  assert.equal(LEVELS[1].scene, 'PeacockScene');
+  assert.equal(LEVELS[2].id, 'peacock');
+  assert.equal(LEVELS[2].scene, 'PeacockScene');
   assert.equal(getNextLevel('square').id, 'peacock');
   assert.equal(getNextLevel('peacock').id, 'countryside');
   assert.equal(PEACOCK.width, SQUARE.width);
@@ -153,9 +153,9 @@ test('peacock follows the square and reuses its boss-arena scenery', () => {
   assert.equal(PEACOCK.goal.y + 97, PEACOCK.ground[0].y);
 });
 
-test('school follows the peacock and uses a teacher boss arena', () => {
-  assert.equal(LEVELS[3].id, 'school');
-  assert.equal(LEVELS[3].scene, 'SchoolScene');
+test('school follows Romería and uses a teacher boss arena', () => {
+  assert.equal(LEVELS[4].id, 'school');
+  assert.equal(LEVELS[4].scene, 'SchoolScene');
   assert.equal(getNextLevel('countryside').id, 'school');
   assert.equal(getNextLevel('school').id, 'bullring');
   assert.equal(SCHOOL.width, HOME.width);
