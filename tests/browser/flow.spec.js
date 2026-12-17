@@ -17,8 +17,8 @@ test('player and enemies settle on the ground without losing health', async ({ p
   await expect.poll(() => page.evaluate(() => {
     const s = game.scene.getScene('CountrysideScene');
     return Math.round(s.player.body.bottom);
-  })).toBe(450);
-  await expect.poll(() => page.evaluate(() => Math.round(game.scene.getScene('CountrysideScene').enemies.getChildren()[0].body.bottom))).toBe(450);
+  })).toBe(486);
+  await expect.poll(() => page.evaluate(() => Math.round(game.scene.getScene('CountrysideScene').enemies.getChildren()[0].body.bottom))).toBe(486);
   expect(await page.evaluate(() => game.scene.getScene('CountrysideScene').health)).toBe(5);
   expect(errors).toEqual([]);
 });
@@ -51,11 +51,11 @@ test('toggling crouch off under a solid tunnel waits for clearance', async ({ pa
   await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
   await page.keyboard.down('ArrowDown');
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(true);
-  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(2550, 450));
+  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(2550, 486));
   await page.keyboard.up('ArrowDown');
   await page.keyboard.press('ArrowDown', { delay: 150 });
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(true);
-  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(2800, 450));
+  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(2800, 486));
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(false);
 });
 
@@ -97,10 +97,10 @@ test('shooting damages and defeats an enemy', async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
     const s = game.scene.getScene('CountrysideScene');
-    s.player.body.reset(760, 450);
+    s.player.body.reset(760, 486);
     const enemy = s.enemies.getChildren()[0];
     enemy.speed = 0;
-    enemy.body.reset(900, 450);
+    enemy.body.reset(900, 486);
     enemy.setVelocity(0, 0);
   });
   await page.keyboard.down('z');

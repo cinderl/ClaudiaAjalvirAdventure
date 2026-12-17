@@ -20,7 +20,7 @@ The bullring has a flat sand floor and bulls that chase nearby players. Bulls ar
 
 ## The square
 
-The square is a single-screen survival arena using the embedded church and trees artwork. Two animated storks cross their own lanes in opposite directions at different speeds, follow Claudia vertically and launch falling eggs; they are immune to shots, so keep moving to avoid them. Survive 60 seconds of active play for the exit to appear, then reach the door. Pausing freezes the countdown; restarting or retrying starts the full minute again. `scripts/prepare_stork.py` crops the eight-frame `img/stork.jpg` sheet into transparent frames during the normal build.
+La Plaza is a single-screen survival arena using the embedded church and trees artwork. Two animated storks cross their own lanes in opposite directions at different speeds, follow Claudia vertically and launch falling eggs; they are immune to shots, so keep moving to avoid them. Survive 30 seconds of active play for the exit to appear, then reach the door. Pausing freezes the countdown; restarting or retrying starts the full 30 seconds again. `scripts/prepare_stork.py` crops the eight-frame `img/stork.jpg` sheet into transparent frames during the normal build.
 
 ## Peacock showdown
 
@@ -36,4 +36,8 @@ School follows Peacock Showdown and uses the same boss rules as home: the teache
 
 ## Patio
 
-Patio follows the countryside and precedes the factory. Cross a scrolling garden with real pits, checkpoints and platforms made from `img/HomePatioPlatforms.png`, against the `img/HomePatio.png` backdrop. Dogs patrol, Mum throws flip-flops, peacocks throw eggs, and a stork drops eggs. Dad guards the exit and must be defeated; his thrown mugs can be intercepted. `scripts/prepare_patio.py` extracts the platforms, extends the backdrop with reflected sides for seamless parallax, and removes the green screen from `img/Dad.png` during the build. If the level width, panorama scale, or parallax changes, ensure the panorama still covers the camera's full travel.
+Patio is level 7, after Mamá and before Nivel Secreto. Cross a scrolling garden with real pits, checkpoints and platforms made from `img/HomePatioPlatforms.png`, against the `img/HomePatio.png` backdrop. Dogs patrol, Mum throws flip-flops, peacocks throw eggs, and a stork drops eggs. Dad guards the exit and must be defeated; his thrown mugs can be intercepted. `scripts/prepare_patio.py` extracts the platforms, extends the backdrop with reflected sides for seamless parallax, and removes the green screen from `img/Dad.png` during the build. If the level width, panorama scale, or parallax changes, ensure the panorama still covers the camera's full travel.
+
+## Romería
+
+Romería uses a sparse set of broad, elevated platforms with clear crossings over the long pits. Avoid adding short platforms close to the floor: enemies patrol on the grass line, not inside the rocks. The old tunnel obstacles are removed. Floor collision follows the visible grass surface, 36 px below the ground artwork's top edge.

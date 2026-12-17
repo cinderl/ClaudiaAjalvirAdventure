@@ -55,15 +55,15 @@ test('denied storage falls back to memory and play can continue', () => {
 test('all levels are registered and directly selectable', () => {
   assert.ok(LEVELS.length >= 2);
   assert.equal(getLevel('factory').id, 'factory');
-  assert.equal(getNextLevel('countryside').id, 'patio');
+  assert.equal(getNextLevel('countryside').id, 'school');
   assert.equal(getNextLevel('patio').id, 'factory');
   assert.equal(getNextLevel('square').id, 'peacock');
-  assert.equal(getNextLevel('peacock').id, 'school');
+  assert.equal(getNextLevel('peacock').id, 'countryside');
   assert.equal(getNextLevel('school').id, 'bullring');
   assert.equal(getNextLevel('bullring').id, 'home');
-  assert.equal(getNextLevel('home').id, 'countryside');
+  assert.equal(getNextLevel('home').id, 'patio');
   assert.equal(getNextLevel('factory'), null);
-  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['square', 1], ['peacock', 2], ['school', 3], ['bullring', 4], ['home', 5], ['countryside', 6], ['patio', 7], ['factory', 8]]);
+  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['square', 1], ['peacock', 2], ['countryside', 3], ['school', 4], ['bullring', 5], ['home', 6], ['patio', 7], ['factory', 8]]);
 });
 
 test('inserting Patio preserves factory save data', () => {

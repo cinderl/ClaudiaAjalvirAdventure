@@ -7,11 +7,13 @@ import { PLAYER_PHYSICS } from '../../src/core/constants.js';
 for (const level of [COUNTRYSIDE, FACTORY]) {
   test(`${level.id}: geometry, encounters and checkpoints are coherent`, () => {
     assert.ok(level.width > 4000);
-    assert.ok(level.platforms.length > 8);
+    assert.ok(level.platforms.length > (level.id === 'countryside' ? 6 : 8));
     assert.ok(level.enemies.length >= 4);
     assert.ok(level.collectibles.length > 15);
-    assert.ok(level.obstacles.length >= 1);
-    assert.ok(level.movingPlatforms.length >= 1);
+    if (level.id !== 'countryside') {
+      assert.ok(level.obstacles.length >= 1);
+      assert.ok(level.movingPlatforms.length >= 1);
+    }
     assert.deepEqual(level.checkpoints[0], level.spawn);
     level.checkpoints.forEach((point) => {
       assert.ok(point.x >= 0 && point.x < level.width);
@@ -73,13 +75,19 @@ test('countryside uses the supplied wildlife and periodic-bird enemy roster', ()
   assert.deepEqual([...new Set(COUNTRYSIDE.enemies.map(([type]) => type))].sort(), ['hunter', 'peacock', 'seal', 'veal']);
   assert.ok(COUNTRYSIDE.enemies.some(([type]) => type === 'hunter'));
   assert.ok(COUNTRYSIDE.enemies.some(([type]) => type === 'peacock'));
-  assert.ok(COUNTRYSIDE.platforms.every(({ width }) => width >= 200), 'rocky islands should have broad landing surfaces');
-  assert.ok(new Set(COUNTRYSIDE.platforms.map(({ width }) => width)).size > 5, 'platform widths should vary');
+  assert.equal(COUNTRYSIDE.platforms.length, 8, 'keep the elevated route sparse');
+  assert.equal(COUNTRYSIDE.obstacles.length, 0, 'remove the old green-box tunnel obstacles');
+  assert.equal(COUNTRYSIDE.movingPlatforms.length, 0, 'avoid cluttering the reduced route');
+  assert.ok(COUNTRYSIDE.platforms.every(({ width }) => width >= 280), 'islands should provide broad landing surfaces');
+  assert.ok(COUNTRYSIDE.platforms.every((platform) => COUNTRYSIDE.ground.some((ground) =>
+    platform.x < ground.x + ground.width && platform.x + platform.width > ground.x)), 'each island remains reachable from solid ground');
+  assert.equal(COUNTRYSIDE.ground[0].surfaceOffsetY, 36, 'floor collider follows the visible grass line');
+  assert.deepEqual(COUNTRYSIDE.checkpoints[0], COUNTRYSIDE.spawn);
 });
 
-test('square is a one-minute, single-screen stork survival arena', () => {
+test('square is a 30-second, single-screen stork survival arena', () => {
   assert.ok(LEVELS.some((entry) => entry.id === SQUARE.id && entry.scene === 'SquareScene'));
-  assert.equal(SQUARE.survivalDurationMs, 60000);
+  assert.equal(SQUARE.survivalDurationMs, 30000);
   assert.equal(SQUARE.width, 960);
   assert.deepEqual(SQUARE.spawn, { x: 120, y: 468 });
   assert.deepEqual(SQUARE.checkpoints, [SQUARE.spawn]);
@@ -119,7 +127,7 @@ test('peacock follows the square and reuses its boss-arena scenery', () => {
   assert.equal(LEVELS[1].id, 'peacock');
   assert.equal(LEVELS[1].scene, 'PeacockScene');
   assert.equal(getNextLevel('square').id, 'peacock');
-  assert.equal(getNextLevel('peacock').id, 'school');
+  assert.equal(getNextLevel('peacock').id, 'countryside');
   assert.equal(PEACOCK.width, SQUARE.width);
   assert.equal(PEACOCK.theme, SQUARE.theme);
   assert.deepEqual(PEACOCK.ground, SQUARE.ground);
@@ -130,8 +138,9 @@ test('peacock follows the square and reuses its boss-arena scenery', () => {
 });
 
 test('school follows the peacock and uses a teacher boss arena', () => {
-  assert.equal(LEVELS[2].id, 'school');
-  assert.equal(LEVELS[2].scene, 'SchoolScene');
+  assert.equal(LEVELS[3].id, 'school');
+  assert.equal(LEVELS[3].scene, 'SchoolScene');
+  assert.equal(getNextLevel('countryside').id, 'school');
   assert.equal(getNextLevel('school').id, 'bullring');
   assert.equal(SCHOOL.width, HOME.width);
   assert.deepEqual(SCHOOL.checkpoints, [SCHOOL.spawn]);

@@ -40,6 +40,7 @@ test('peacock arena uses Square scenery and has a 20-hit dodging boss', async ({
       enemyType: boss.enemyType,
       boss: boss.isBoss,
       health: boss.health,
+      attackCooldown: boss.config.cooldown,
       frames: boss._textureKeys.length,
       facing: boss.facing,
       velocityX: boss.body.velocity.x,
@@ -47,7 +48,7 @@ test('peacock arena uses Square scenery and has a 20-hit dodging boss', async ({
       ...alignment,
     };
   });
-  expect(encounter).toMatchObject({ background: 'intro-church', enemyType: 'peacockboss', boss: true, health: 20, frames: 4, facing: -1 });
+  expect(encounter).toMatchObject({ background: 'intro-church', enemyType: 'peacockboss', boss: true, health: 20, frames: 4, facing: -1, attackCooldown: 2800 });
   expect(encounter.velocityX).toBeLessThan(0);
   expect(encounter.velocityY).toBeLessThan(0);
   expect(encounter.playerBottom).toBe(encounter.floor);

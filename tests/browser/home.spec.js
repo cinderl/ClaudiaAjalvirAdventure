@@ -19,6 +19,7 @@ test('the home arena uses the supplied background and Mum sprite sheet', async (
       background: background && [background.displayWidth, background.displayHeight],
       sheetSize: [sheet.width, sheet.height],
       frameCount: scene.boss._textureKeys.length,
+      attackCooldown: scene.boss.config.cooldown,
       frameSize: [firstFrame.width, firstFrame.height],
       jumpFrameSize: [scene.textures.get('mum-jump').getSourceImage().width, scene.textures.get('mum-jump').getSourceImage().height],
       transparentCorner: pixel[3],
@@ -26,6 +27,7 @@ test('the home arena uses the supplied background and Mum sprite sheet', async (
   });
   expect(art).toEqual({
     background: [960, 540], sheetSize: [400, 138], frameCount: 4,
+    attackCooldown: 2000,
     frameSize: [100, 138], jumpFrameSize: [100, 138], transparentCorner: 0,
   });
 });

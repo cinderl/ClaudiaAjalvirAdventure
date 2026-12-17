@@ -22,7 +22,7 @@ test('crouch resizing keeps Claudia anchored on a solid elevated platform', asyn
   await start(page);
   await page.evaluate(() => {
     const player = game.scene.getScene('CountrysideScene').player;
-    player.respawn(600, 350);
+    player.respawn(650, 360);
   });
   await page.waitForFunction(() => {
     const player = game.scene.getScene('CountrysideScene').player;
@@ -36,7 +36,7 @@ test('crouch resizing keeps Claudia anchored on a solid elevated platform', asyn
     await page.waitForTimeout(120);
   }
   const samples = await page.evaluate(() => game.scene.getScene('CountrysideScene').collisionSamples);
-  expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(350.5);
+  expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(360.5);
   expect(Math.min(...samples.map((s) => s.health))).toBe(5);
 });
 
@@ -46,16 +46,16 @@ test('jumping through a platform from below lands on top and stays there', async
   await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
     scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
-    // The first platform is directly overhead; its top is y=350.
-    scene.player.respawn(600, 450);
+    // The first high platform is overhead; the grass surface is y=484.
+    scene.player.respawn(650, 484);
   });
   await page.waitForFunction(() => {
     const player = game.scene.getScene('CountrysideScene').player;
-    return player.body.blocked.down && Math.abs(player.body.bottom - 450) < 1;
+    return player.body.blocked.down && Math.abs(player.body.bottom - 484) < 1;
   });
   await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
-    const platform = scene.solids.getChildren().find((block) => block.x === 510 && block.y === 350);
+    const platform = scene.solids.getChildren().find((block) => block.x === 560 && block.y === 360 && block.oneWay);
     const player = scene.player;
     scene.platformLandingTest = { minBottom: player.body.bottom, landed: false };
     scene.events.on('postupdate', () => {
@@ -69,7 +69,7 @@ test('jumping through a platform from below lands on top and stays there', async
   await page.waitForFunction(() => game.scene.getScene('CountrysideScene').platformLandingTest.landed, null, { timeout: 7000 });
   const landing = await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
-    const platform = scene.solids.getChildren().find((block) => block.x === 510 && block.y === 350);
+    const platform = scene.solids.getChildren().find((block) => block.x === 560 && block.y === 360 && block.oneWay);
     return { ...scene.platformLandingTest, bottom: scene.player.body.bottom, platformTop: platform.body.top };
   });
   expect(landing.minBottom).toBeLessThan(landing.platformTop);
@@ -77,7 +77,7 @@ test('jumping through a platform from below lands on top and stays there', async
   await page.waitForTimeout(700);
   const settled = await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
-    const platform = scene.solids.getChildren().find((block) => block.x === 510 && block.y === 350);
+    const platform = scene.solids.getChildren().find((block) => block.x === 560 && block.y === 360 && block.oneWay);
     return { bottom: scene.player.body.bottom, platformTop: platform.body.top, blocked: scene.player.body.blocked.down || scene.player.body.touching.down };
   });
   expect(settled.blocked).toBe(true);
@@ -85,7 +85,6 @@ test('jumping through a platform from below lands on top and stays there', async
 });
 
 for (const [level, x, platformX, platformY] of [
-  ['CountrysideScene', 600, 510, 350],
   ['FactoryScene', 500, 450, 330],
 ]) {
   test(`${level}: crouch-jump through a close overhead platform and land on it`, async ({ page }) => {
@@ -99,7 +98,7 @@ for (const [level, x, platformX, platformY] of [
     await expect.poll(() => page.evaluate((key) => game.scene.getScene(key).player.crouched, level)).toBe(true);
     await page.evaluate(({ key, x }) => {
       const player = game.scene.getScene(key).player;
-      player.body.reset(x, 450);
+      player.body.reset(x, level === 'CountrysideScene' ? 486 : 450);
       player.setVelocity(0, 0);
     }, { key: level, x });
     await page.waitForFunction((key) => game.scene.getScene(key).player.body.blocked.down, level);
@@ -117,14 +116,14 @@ for (const [level, x, platformX, platformY] of [
     }, { key: level, x: platformX, top: platformY }, { timeout: 12000 });
     const state = await page.evaluate((key) => {
       const player = game.scene.getScene(key).player;
-      return { bottom: player.body.bottom, crouched: player.crouched };
+    return { bottom: player.body.bottom, crouched: player.crouched };
     }, level);
-    expect(state.bottom).toBeCloseTo(platformY, 0);
+  expect(state.bottom).toBeCloseTo(platformY, 0);
     expect(state.crouched).toBe(false);
   });
 }
 
-test('a short crouch-jump into a platform passes back down without side collision', async ({ page }) => {
+test('a short crouch-jump below a high platform passes back down without side collision', async ({ page }) => {
   test.setTimeout(45000);
   await start(page);
   await page.keyboard.press('ArrowDown', { delay: 150 });
@@ -133,7 +132,7 @@ test('a short crouch-jump into a platform passes back down without side collisio
     const scene = game.scene.getScene('CountrysideScene');
     scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
     const player = scene.player;
-    player.body.reset(600, 450);
+    player.body.reset(1200, 486);
     player.setVelocity(0, 0);
     scene.shortJumpSamples = [];
     scene.events.on('postupdate', () => {
@@ -147,34 +146,34 @@ test('a short crouch-jump into a platform passes back down without side collisio
   await page.keyboard.up('Space');
   await page.waitForFunction(() => {
     const body = game.scene.getScene('CountrysideScene').player.body;
-    return body.blocked.down && Math.abs(body.bottom - 450) < 1;
+      return body.blocked.down && Math.abs(body.bottom - 486) < 1;
   }, null, { timeout: 12000 });
   const samples = await page.evaluate(() => game.scene.getScene('CountrysideScene').shortJumpSamples);
   expect(Math.min(...samples.map((sample) => sample.bottom))).toBeLessThan(440);
-  expect(Math.min(...samples.map((sample) => sample.bottom))).toBeGreaterThan(350);
+  expect(Math.min(...samples.map((sample) => sample.bottom))).toBeGreaterThan(290);
   expect(samples.every((sample) => !sample.blockedSide && !sample.blockedUp)).toBe(true);
 });
 
 test('a solid tunnel ceiling still blocks a crouch-jump from below', async ({ page }) => {
   test.setTimeout(40000);
-  await start(page);
+  await start(page, 'FactoryScene');
   await page.keyboard.press('ArrowDown', { delay: 150 });
-  await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(true);
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('FactoryScene').player.crouched)).toBe(true);
   await page.evaluate(() => {
-    const scene = game.scene.getScene('CountrysideScene');
+    const scene = game.scene.getScene('FactoryScene');
     scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
-    scene.player.body.reset(2550, 450);
+    scene.player.body.reset(2050, 450);
     scene.player.setVelocity(0, 0);
   });
-  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
+  await page.waitForFunction(() => game.scene.getScene('FactoryScene').player.body.blocked.down);
   await page.keyboard.down('Space');
   try {
-    await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.up, null, { timeout: 8000 });
+    await page.waitForFunction(() => game.scene.getScene('FactoryScene').player.body.blocked.up, null, { timeout: 8000 });
   } finally {
     await page.keyboard.up('Space');
   }
   const state = await page.evaluate(() => {
-    const player = game.scene.getScene('CountrysideScene').player;
+    const player = game.scene.getScene('FactoryScene').player;
     return { top: player.body.top, crouched: player.crouched };
   });
   expect(state.top).toBeGreaterThanOrEqual(371);
@@ -183,31 +182,31 @@ test('a solid tunnel ceiling still blocks a crouch-jump from below', async ({ pa
 
 test('walking while crouched under a tunnel keeps the body below the ceiling and above ground', async ({ page }) => {
   test.setTimeout(50000);
-  await start(page);
+  await start(page, 'FactoryScene');
   await page.evaluate(() => {
-    const scene = game.scene.getScene('CountrysideScene');
+    const scene = game.scene.getScene('FactoryScene');
     // Keep unrelated enemy knockback from interrupting this tunnel test.
     scene.enemies.getChildren().forEach((enemy) => { enemy.body.enable = false; });
-    scene.player.respawn(2420, 450);
+    scene.player.respawn(1930, 450);
   });
-  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.blocked.down);
+  await page.waitForFunction(() => game.scene.getScene('FactoryScene').player.body.blocked.down);
   await page.keyboard.down('ArrowDown');
   await page.keyboard.down('ArrowRight');
   try {
-    await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.x > 2520, null, { timeout: 12000 });
+    await page.waitForFunction(() => game.scene.getScene('FactoryScene').player.x > 2050, null, { timeout: 12000 });
     await page.keyboard.up('ArrowDown');
     await page.keyboard.press('ArrowDown', { delay: 150 });
     await page.waitForTimeout(250);
     const state = await page.evaluate(() => {
-      const p = game.scene.getScene('CountrysideScene').player;
-      return { crouched: p.crouched, bottom: p.body.bottom, height: p.body.height };
+      const p = game.scene.getScene('FactoryScene').player;
+    return { crouched: p.crouched, bottom: p.body.bottom, height: p.body.height };
     });
     expect(state.crouched).toBe(true);
     expect(state.height).toBe(62);
     expect(state.bottom).toBeLessThanOrEqual(450.5);
-    await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.x > 2750, null, { timeout: 15000 });
+    await page.waitForFunction(() => game.scene.getScene('FactoryScene').player.x > 2240, null, { timeout: 15000 });
     await page.keyboard.up('ArrowRight');
-    await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(false);
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('FactoryScene').player.crouched)).toBe(false);
   } finally {
     await page.keyboard.up('ArrowDown');
     await page.keyboard.up('ArrowRight');
@@ -216,22 +215,22 @@ test('walking while crouched under a tunnel keeps the body below the ceiling and
 
 test('changing pose while standing on a moving platform preserves the landing', async ({ page }) => {
   test.setTimeout(40000);
-  await start(page);
+  await start(page, 'FactoryScene');
   await page.evaluate(() => {
-    const s = game.scene.getScene('CountrysideScene');
+    const s = game.scene.getScene('FactoryScene');
     const platform = s.movingPlatforms[0];
     // Fix the platform briefly to make the landing and resize deterministic.
     platform.moving = { ...platform.moving, distance: 0 };
     platform.body.setVelocity(0, 0);
     s.player.respawn(platform.x + platform.width / 2, platform.y - 4);
   });
-  await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.body.touching.down || game.scene.getScene('CountrysideScene').player.body.blocked.down);
+  await page.waitForFunction(() => game.scene.getScene('FactoryScene').player.body.touching.down || game.scene.getScene('FactoryScene').player.body.blocked.down);
   await page.keyboard.down('ArrowDown');
   await page.waitForTimeout(200);
   await page.keyboard.up('ArrowDown');
   await page.waitForTimeout(250);
   const state = await page.evaluate(() => {
-    const s = game.scene.getScene('CountrysideScene');
+    const s = game.scene.getScene('FactoryScene');
     return { bottom: s.player.body.bottom, platformTop: s.movingPlatforms[0].body.top, health: s.health };
   });
   expect(Math.abs(state.bottom - state.platformTop)).toBeLessThan(1);
@@ -239,9 +238,9 @@ test('changing pose while standing on a moving platform preserves the landing', 
 });
 
 test('moving platform stays within its intended path without extreme velocities', async ({ page }) => {
-  await start(page);
+  await start(page, 'FactoryScene');
   const positions = await page.evaluate(async () => {
-    const scene = game.scene.getScene('CountrysideScene');
+    const scene = game.scene.getScene('FactoryScene');
     const platform = scene.movingPlatforms[0];
     const readings = [];
     await new Promise((resolve) => {
@@ -281,7 +280,7 @@ test('touch crouch and jump do not push Claudia below solid ground', async ({ br
       await page.waitForTimeout(850);
     }
     const samples = await page.evaluate(() => game.scene.getScene('CountrysideScene').collisionSamples);
-    expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(450.5);
+    expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(486.5);
     expect(Math.min(...samples.map((s) => s.health))).toBe(5);
   } finally {
     await context.close();
@@ -344,8 +343,8 @@ for (const level of ['CountrysideScene', 'FactoryScene']) {
     await page.waitForTimeout(400);
     const samples = await page.evaluate((key) => game.scene.getScene(key).collisionSamples, level);
     expect(samples.length).toBeGreaterThan(10);
-    expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(450.5);
-    expect(Math.max(...samples.map((s) => s.y))).toBeLessThanOrEqual(450.5);
+    expect(Math.max(...samples.map((s) => s.bottom))).toBeLessThanOrEqual(level === 'FactoryScene' ? 450.5 : 486.5);
+    expect(Math.max(...samples.map((s) => s.y))).toBeLessThanOrEqual(level === 'FactoryScene' ? 450.5 : 486.5);
     expect(Math.min(...samples.map((s) => s.health))).toBe(5);
   });
 }

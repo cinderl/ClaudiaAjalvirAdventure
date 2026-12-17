@@ -5,45 +5,43 @@
 const countrysideGround = [
   [0, 1550], [1740, 1680], [3610, 1620], [5480, 1820],
 ];
+const COUNTRYSIDE_GROUND_Y = 450;
+const COUNTRYSIDE_GRASS_OFFSET = 36;
 
 export const COUNTRYSIDE = {
   id: 'countryside', theme: 'countryside', width: 7300, killY: 620,
-  spawn: { x: 130, y: 448 }, goal: { x: 7110, y: 353 },
-  ground: countrysideGround.map(([x, width]) => ({ x, y: 450, width, height: 100, kind: 'earth' })),
+  spawn: { x: 130, y: COUNTRYSIDE_GROUND_Y + COUNTRYSIDE_GRASS_OFFSET }, goal: { x: 7110, y: COUNTRYSIDE_GROUND_Y + COUNTRYSIDE_GRASS_OFFSET - 97 },
+  ground: countrysideGround.map(([x, width]) => ({
+    x, y: COUNTRYSIDE_GROUND_Y, width, height: 100, kind: 'earth', surfaceOffsetY: COUNTRYSIDE_GRASS_OFFSET,
+  })),
   platforms: [
-    { x: 510, y: 350, width: 300, height: 28 }, { x: 830, y: 278, width: 250, height: 28 },
-    { x: 1390, y: 338, width: 220, height: 26 }, { x: 1630, y: 358, width: 210, height: 25 },
-    { x: 1850, y: 335, width: 320, height: 28 }, { x: 2230, y: 285, width: 270, height: 28 },
-    { x: 2960, y: 340, width: 300, height: 28 }, { x: 3370, y: 300, width: 250, height: 28 },
-    { x: 3540, y: 355, width: 210, height: 26 }, { x: 3810, y: 340, width: 290, height: 28 },
-    { x: 4590, y: 305, width: 290, height: 28 }, { x: 5100, y: 350, width: 250, height: 28 },
-    { x: 5350, y: 360, width: 210, height: 26 }, { x: 5690, y: 320, width: 290, height: 28 },
-    { x: 6220, y: 275, width: 260, height: 28 },
+    { x: 560, y: 340, width: 300, height: 28 },
+    { x: 1110, y: 290, width: 280, height: 28 },
+    { x: 1510, y: 340, width: 300, height: 28 },
+    { x: 2580, y: 290, width: 300, height: 28 },
+    { x: 3310, y: 340, width: 300, height: 28 },
+    { x: 3970, y: 340, width: 320, height: 28 },
+    { x: 5180, y: 340, width: 350, height: 28 },
+    { x: 6430, y: 290, width: 300, height: 28 },
   ],
-  obstacles: [
-    { x: 2470, y: 330, width: 250, height: 42, kind: 'low' },
-    { x: 4840, y: 330, width: 230, height: 42, kind: 'low' },
-  ],
-  movingPlatforms: [
-    { x: 3250, y: 350, width: 130, height: 24, axis: 'y', distance: 65, period: 2600 },
-    { x: 5460, y: 330, width: 120, height: 24, axis: 'x', distance: 70, period: 2500 },
-  ],
+  obstacles: [],
+  movingPlatforms: [],
   checkpoints: [
-    { x: 130, y: 448 }, { x: 1930, y: 448 }, { x: 3910, y: 448 }, { x: 5630, y: 448 },
+    { x: 130, y: 486 }, { x: 1930, y: 486 }, { x: 3910, y: 486 }, { x: 5630, y: 486 },
   ],
   enemies: [
-    ['veal', 900, 440], ['seal', 1270, 440], ['veal', 2010, 440],
-    ['seal', 2310, 275], ['hunter', 2790, 440], ['veal', 3200, 440],
-    ['peacock', 3970, 440], ['seal', 4230, 440], ['hunter', 4510, 440],
-    ['veal', 5180, 440], ['seal', 5800, 440], ['peacock', 6110, 440],
-    ['hunter', 6550, 440], ['peacock', 6810, 440],
+    ['veal', 900, 486], ['seal', 1500, 486], ['veal', 2010, 486],
+    ['seal', 2310, 486], ['hunter', 2790, 486], ['veal', 3200, 486],
+    ['peacock', 3970, 486], ['seal', 4230, 486], ['hunter', 4510, 486],
+    ['veal', 5180, 486], ['seal', 5800, 486], ['peacock', 6110, 486],
+    ['hunter', 6550, 486], ['peacock', 6810, 486],
   ],
   collectibles: [
-    [350, 395], [570, 300], [650, 300], [840, 230], [910, 230], [1460, 285],
-    [1610, 310], [1880, 285], [1970, 285], [2260, 235], [2510, 405], [2600, 405],
-    [3050, 290], [3270, 285], [3440, 250], [3570, 305], [3880, 290], [3970, 290],
-    [4680, 255], [4760, 255], [4910, 405], [5140, 300], [5370, 310], [5740, 270],
-    [5850, 270], [6280, 225], [6370, 225], [6940, 395],
+    [350, 431], [610, 270], [750, 270], [1120, 215], [1320, 215], [1510, 431],
+    [1790, 431], [2010, 270], [2190, 270], [2600, 215], [2790, 215], [3000, 431],
+    [3380, 238], [3500, 431], [3860, 431], [4000, 255], [4200, 255], [4450, 431],
+    [4660, 210], [4850, 210], [5010, 431], [5320, 431], [5650, 431], [5840, 255],
+    [6040, 255], [6470, 210], [6660, 210], [6940, 431],
   ],
 };
 
@@ -123,12 +121,12 @@ export const BULLRING = {
   ],
 };
 
-// A compact survival arena: the exit appears only after a full active minute.
+// A compact survival arena: the exit appears after 30 seconds of active play.
 export const SQUARE = {
   id: 'square', theme: 'square', width: 960, killY: 620,
   playerVisualOffsetY: 64, playerBodyInsetY: 64,
   spawn: { x: 120, y: 468 }, goal: { x: 840, y: 373 },
-  survivalDurationMs: 60000,
+  survivalDurationMs: 30000,
   ground: [{ x: 0, y: 470, width: 960, height: 60, kind: 'paving' }],
   platforms: [],
   obstacles: [],

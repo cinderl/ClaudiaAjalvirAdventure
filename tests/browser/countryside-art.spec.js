@@ -15,11 +15,14 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
       background: scene.textures.exists('countryside-background'),
       ground: scene.textures.exists('countryside-ground-art'),
       platforms: [0, 1, 2, 3].map((index) => scene.textures.exists(`countryside-platform-art-${index}`)),
-      platformArtwork: [...scene.solids.getChildren(), ...scene.movers.getChildren()]
+       platformArtwork: [...scene.solids.getChildren(), ...scene.movers.getChildren()]
         .filter((block) => block.platformArtwork)
         .map((block) => ({ width: block.platformArtwork.displayWidth, collisionWidth: block.width, texture: block.platformArtwork.texture.key,
           artworkGrassY: block.platformArtwork.y + block.platformArtwork.displayHeight * [34 / 105, 36 / 125, 31 / 93, 33 / 131][Number(block.platformArtwork.texture.key.slice(-1))],
-          collisionY: block.y, offsetY: block.platformSurfaceOffsetY })),
+           collisionY: block.body.top, offsetY: block.platformSurfaceOffsetY })),
+        ground: scene.solids.getChildren().filter((block) => block.groundSurfaceOffsetY)
+         .map((block) => ({ authoredY: block.y, surfaceY: block.body.top, surfaceOffsetY: block.groundSurfaceOffsetY, bodyHeight: block.body.height })),
+        legacyObstacles: scene.solids.getChildren().filter((block) => block.isSolid && block.y < 440 && !block.oneWay).length,
       enemies: ['hunter', 'veal', 'seal', 'peacock'].map((type) => {
         const enemy = scene.enemies.getChildren().find((item) => item.enemyType === type);
         const peacockHeadPixels = type === 'peacock' ? enemy?._textureKeys.map((key) => {
@@ -41,10 +44,13 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
   expect(art.background).toBe(true);
   expect(art.ground).toBe(true);
   expect(art.platforms).toEqual([true, true, true, true]);
-  expect(art.platformArtwork.length).toBeGreaterThanOrEqual(17);
+  expect(art.platformArtwork).toHaveLength(8);
   expect(new Set(art.platformArtwork.map(({ width }) => width)).size).toBeGreaterThan(1);
   expect(new Set(art.platformArtwork.map(({ texture }) => texture)).size).toBe(4);
   expect(art.platformArtwork.every(({ artworkGrassY, collisionY, offsetY }) => offsetY > 0 && Math.abs(artworkGrassY - collisionY) < 4)).toBe(true);
+  expect(art.ground).toHaveLength(4);
+  expect(art.ground.every(({ authoredY, surfaceY, surfaceOffsetY }) => surfaceOffsetY === 36 && Math.abs(surfaceY - authoredY - surfaceOffsetY) < 1)).toBe(true);
+  expect(art.legacyObstacles).toBe(0);
   expect(art.enemies).toEqual([
     { type: 'hunter', frames: 8, loaded: true, peacockHeadPixels: undefined },
     { type: 'veal', frames: 8, loaded: true, peacockHeadPixels: undefined },
@@ -109,7 +115,7 @@ test('peacock tracks Claudia and throws an aimed egg; countryside storks fly by'
   await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
     scene.player.invulnerableUntil = Infinity;
-    scene.player.respawn(6500, 450);
+    scene.player.respawn(6500, 486);
     const peacock = scene.enemies.getChildren().find((item) => item.enemyType === 'peacock');
     peacock.body.reset(6400, 440);
     peacock._attackTime = 0;
@@ -129,7 +135,7 @@ test('peacock tracks Claudia and throws an aimed egg; countryside storks fly by'
   expect(await page.evaluate(() => {
     const scene = game.scene.getScene('CountrysideScene');
     const peacock = scene.enemies.getChildren().find((item) => item.enemyType === 'peacock');
-    scene.player.respawn(peacock.x - 100, 450);
+    scene.player.respawn(peacock.x - 100, 486);
     peacock._updatePeacock(16);
     return { facing: peacock.facing, flipX: peacock.flipX };
   })).toEqual({ facing: -1, flipX: true });

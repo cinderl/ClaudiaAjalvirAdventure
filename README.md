@@ -36,7 +36,7 @@ Press crouch again or jump to stand. Hold jump briefly for a lower jump. Jumping
 
 Choose a level on the title screen, or use Continue to return to the most recently selected level and its saved checkpoint. Health is restored on retry. The game stores progress, best scores, checkpoints and mute preference in local storage where available; blocked storage falls back to the current session. Score and collected stars are session-only and reset when starting from the menu or reloading.
 
-In the square, dodge the pursuing storks and their falling eggs for 60 seconds, then reach the exit door. The storks cannot be defeated with shots, and the countdown pauses when the game is paused.
+In La Plaza, dodge the pursuing storks and their falling eggs for 30 seconds, then reach the exit door. The storks cannot be defeated with shots, and the countdown pauses when the game is paused.
 
 ## Development and tests
 

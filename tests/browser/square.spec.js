@@ -50,8 +50,8 @@ test('the hidden exit cannot complete the level before the survival timer opens 
   expect(locked.unlocked).toBe(false);
   expect(locked.visible).toBe(false);
   expect(locked.enabled).toBe(false);
-  expect(locked.duration).toBe(60000);
-  expect(locked.remaining).toBeGreaterThan(55000);
+  expect(locked.duration).toBe(30000);
+  expect(locked.remaining).toBeGreaterThan(25000);
   await page.waitForTimeout(250);
   expect(await page.evaluate(() => game.scene.isActive('SquareScene'))).toBe(true);
   expect(await page.evaluate(() => game.scene.isActive('LevelCompleteScene'))).toBe(false);
@@ -121,7 +121,7 @@ test('storks launch visible aimed eggs into the shared recyclable projectile poo
   await expect.poll(() => page.evaluate(() => game.scene.getScene('SquareScene').enemyProjectiles.countActive(true))).toBe(0);
 });
 
-test('pause freezes the countdown and restarting begins a fresh minute', async ({ page }) => {
+test('pause freezes the countdown and restarting begins fresh 30 seconds', async ({ page }) => {
   await start(page);
   await page.evaluate(() => { game.scene.getScene('SquareScene').player.invulnerableUntil = Infinity; });
   await page.keyboard.press('Escape');
@@ -137,7 +137,7 @@ test('pause freezes the countdown and restarting begins a fresh minute', async (
     scene.survivalRemainingMs = 5000;
     scene.scene.restart({ restart: true });
   });
-  await page.waitForFunction(() => game.scene.isActive('SquareScene') && game.scene.getScene('SquareScene').survivalRemainingMs > 55000);
+  await page.waitForFunction(() => game.scene.isActive('SquareScene') && game.scene.getScene('SquareScene').survivalRemainingMs > 25000);
   const restarted = await page.evaluate(() => {
     const scene = game.scene.getScene('SquareScene');
     return { unlocked: scene.goalUnlocked, visible: scene.goalImage.visible, enabled: scene.goal.body.enable };

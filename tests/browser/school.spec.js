@@ -28,10 +28,11 @@ test('school uses the supplied art and the teacher follows and dodges', async ({
       background: [Math.round(background.displayWidth), Math.round(background.displayHeight)],
       sheet: [sheet.width, sheet.height], frames: teacher._textureKeys.length,
       type: teacher.enemyType, health: teacher.health,
+      attackCooldown: teacher.config.cooldown,
       velocityX: teacher.body.velocity.x, velocityY: teacher.body.velocity.y,
     };
   });
-  expect(result).toMatchObject({ background: [960, 540], sheet: [400, 138], frames: 4, type: 'teacher', health: 20 });
+  expect(result).toMatchObject({ background: [960, 540], sheet: [400, 138], frames: 4, type: 'teacher', health: 20, attackCooldown: 2400 });
   expect(result.velocityX).toBeLessThan(0);
   expect(result.velocityY).toBeLessThan(0);
 });

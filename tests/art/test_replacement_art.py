@@ -40,18 +40,35 @@ class ReplacementArtTests(unittest.TestCase):
         sheet = Image.open(mum.SOURCE).convert('RGBA')
         self.assertEqual(sheet.size, mum.SHEET_SIZE)
         for left, right in mum.BOUNDS:
-            frame = mum.keep_pose_components(mum.remove_palette_background(sheet.crop((left, 440, right, 635))))
+            frame = mum.keep_pose_components(mum.remove_green_spill_edges(mum.remove_green_matte(
+                sheet.crop((left, 440, right, 635)), minimum_green=15,
+            )))
             self.assertGreater(frame.width, 100)
             self.assertGreater(frame.height, 145, 'running frame must retain legs below the torso')
-        jump = mum.keep_pose_components(mum.remove_palette_background(sheet.crop(mum.JUMP_BOUNDS)))
+        jump = mum.keep_pose_components(mum.remove_green_spill_edges(
+            mum.remove_green_matte(sheet.crop(mum.JUMP_BOUNDS), minimum_green=15),
+        ))
         self.assertGreater(jump.width, 100)
         self.assertGreater(jump.height, 180, 'jump frame must retain the separated legs and shoes')
         # All four running poses have multiple substantive connected pieces
         # after matte removal; do not collapse them to the torso alone.
         for left, right in mum.BOUNDS:
-            raw = mum.remove_palette_background(sheet.crop((left, 440, right, 635)))
+            raw = mum.remove_green_spill_edges(mum.remove_green_matte(
+                sheet.crop((left, 440, right, 635)), minimum_green=15,
+            ))
             kept = mum.keep_pose_components(raw)
             self.assertGreater(kept.height, raw.height - 10)
+            pixels = raw.load()
+            for y in range(raw.height):
+                for x in range(raw.width):
+                    r, g, b, alpha = pixels[x, y]
+                    if alpha and any(
+                        0 <= x + dx < raw.width and 0 <= y + dy < raw.height
+                        and pixels[x + dx, y + dy][3] == 0
+                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                    ):
+                        self.assertFalse(g > max(r, b) + 4 and g > max(r, b) * 1.18,
+                                         'green-screen fringe remains on the sprite edge')
 
     def test_teacher_and_stork_green_screen_is_removed(self):
         sheet = Image.open(teacher.SOURCE).convert('RGBA')

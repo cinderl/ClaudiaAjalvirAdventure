@@ -147,6 +147,7 @@ export class BaseLevelScene extends Phaser.Scene {
   addBlock(definition, moving = false, oneWay = false) {
     const countryside = this.levelData.theme === 'countryside';
     const patio = this.levelData.theme === 'patio';
+    const isCountrysideGround = countryside && definition.kind === 'earth' && definition.y >= 440;
     const usesPlatformArtwork = (countryside || patio) && definition.y < 440 && definition.kind !== 'low';
     const platformArtIndex = usesPlatformArtwork
       ? this.countrysidePlatformArtIndex++ % (patio ? 3 : 4)
@@ -160,8 +161,13 @@ export class BaseLevelScene extends Phaser.Scene {
       : countryside && definition.kind !== 'low' ? 'countryside-ground-art'
         : patio && definition.y >= 440 ? 'patio-ground-art'
         : `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
+    const surfaceOffsetY = isCountrysideGround ? (definition.surfaceOffsetY || 0) : platformSurfaceOffsetY;
     const block = this.add.tileSprite(definition.x, definition.y + platformSurfaceOffsetY, definition.width, definition.height, texture)
       .setOrigin(0, 0).setDepth(DEPTH.platform);
+    if (isCountrysideGround) {
+      block.groundSurfaceOffsetY = surfaceOffsetY;
+      block.setTileScale(0.62, 0.6);
+    }
     if (countryside && usesPlatformArtwork) block.platformSurfaceOffsetY = platformSurfaceOffsetY;
     if (usesPlatformArtwork) {
       const artIndex = platformArtIndex;
@@ -179,8 +185,6 @@ export class BaseLevelScene extends Phaser.Scene {
       if (patio) art.y -= [8, 15, 45][artIndex] * artWidth / art.width;
       block.setAlpha(0);
       block.platformArtwork = art;
-    } else if (countryside && definition.kind !== 'low') {
-      block.setTileScale(0.62, 0.6);
     } else if (patio && definition.y >= 440) {
       block.setTileScale(0.67, 1.25);
     }
@@ -200,6 +204,13 @@ export class BaseLevelScene extends Phaser.Scene {
     } else {
       this.solids.add(block);
       block.body.updateFromGameObject();
+      if (isCountrysideGround) {
+        // The texture's grass line is ~36 px below its top. Keep the artwork at
+        // the authored y, but put the physics surface on that visible grass.
+        block.body.setOffset(0, surfaceOffsetY);
+        block.body.setSize(definition.width, definition.height - surfaceOffsetY);
+        block.body.updateCenter();
+      }
     }
     if (definition.kind === 'low' || definition.kind === 'pipe') {
       const cap = this.add.graphics().setDepth(DEPTH.platform + 1);
@@ -235,7 +246,10 @@ export class BaseLevelScene extends Phaser.Scene {
 
   buildEnemies() {
     this.levelData.enemies.forEach(([type, x, y, options]) => {
-      const enemy = createEnemy(this, type, x, y, options || {});
+      const enemyY = this.levelData.theme === 'countryside'
+        ? y + (this.levelData.ground.find((part) => x >= part.x && x < part.x + part.width)?.surfaceOffsetY || 0)
+        : y;
+      const enemy = createEnemy(this, type, x, enemyY, options || {});
       enemy.isSolid = false;
       this.enemies.add(enemy);
       // Adding an existing sprite to an Arcade group reapplies group defaults.

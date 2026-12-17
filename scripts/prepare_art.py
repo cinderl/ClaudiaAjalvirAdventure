@@ -69,7 +69,7 @@ def remove_black_matte(image):
     return image
 
 
-def remove_green_matte(image):
+def remove_green_matte(image, minimum_green=80):
     """Make green-screen pixels connected to the edge transparent."""
     image = image.convert('RGBA')
     pixels = image.load()
@@ -77,7 +77,7 @@ def remove_green_matte(image):
 
     def is_green(x, y):
         r, g, b, alpha = pixels[x, y]
-        return alpha > 0 and g > 80 and g > r * 1.18 and g > b * 1.18
+        return alpha > 0 and g > minimum_green and g > r * 1.18 and g > b * 1.18
 
     queue = deque()
     seen = set()

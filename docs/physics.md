@@ -21,6 +21,8 @@ Ignoring collision and jump cutting, a normal initial speed of 620 and gravity o
 
 `src/main.js` and `BaseLevelScene` both read world gravity from `PLAYER_PHYSICS.gravity`.
 
+Romería (`countryside`) uses the generated ground strip's visible grass line as its physics surface, 36 px below the artwork tile's top. Keep ground-enemy feet and checkpoints on that line; the rocks below are scenery, not the walk surface.
+
 ## Collision bodies and crouching
 
 The standing body is 42 × 106 px; crouching reduces it to 42 × 62 px, with the feet anchored. A fixed-scale, invisible sprite owns the Arcade body; a separate image renders Claudia's poses. Animation texture and scale changes therefore cannot move or resize the body. Artwork is positioned after the physics post-update so its feet follow the resolved body. When crouching changes the body height, the body position, offset, previous physics-step position and previous frame position are shifted together; this prevents the resize from being applied again as movement. Crouch toggles on each press; pressing again or jumping requests standing. The space above the crouched body is checked against bodies marked `isSolid`, and Claudia remains crouched until there is room. Test both sides of tunnels, platform edges and moving obstacles after changing body sizes. Low obstacles are placed so their ground clearance is between these heights.

@@ -72,7 +72,7 @@ const ENEMY_CONFIG = Object.freeze({
   peacockboss: Object.freeze({
     health: 20, speed: 75, score: 5000, width: 112, height: 116,
     bodyWidth: 66, bodyHeight: 100, frames: 4, animationMs: 150,
-    projectileSpeed: 285, cooldown: 1750, initialCooldown: 1500, muzzleY: -52,
+    projectileSpeed: 285, cooldown: 2800, initialCooldown: 1800, muzzleY: -52,
     jumpSpeed: 540,
   }),
   turret: Object.freeze({
@@ -95,7 +95,7 @@ const ENEMY_CONFIG = Object.freeze({
   mum: Object.freeze({
     health: 20, speed: 75, score: 5000, width: 100, height: 138,
     bodyWidth: 56, bodyHeight: 120, frames: 4, animationMs: 140,
-    projectileSpeed: 260, cooldown: 1750, initialCooldown: 1500, muzzleY: -74,
+    projectileSpeed: 260, cooldown: 2000, initialCooldown: 1500, muzzleY: -74,
     jumpSpeed: 620,
   }),
   dad: Object.freeze({
@@ -107,7 +107,7 @@ const ENEMY_CONFIG = Object.freeze({
   teacher: Object.freeze({
     health: 20, speed: 75, score: 5000, width: 100, height: 138,
     bodyWidth: 56, bodyHeight: 120, frames: 4, animationMs: 140,
-    projectileSpeed: 260, cooldown: 1750, initialCooldown: 1500, muzzleY: -74,
+    projectileSpeed: 260, cooldown: 2400, initialCooldown: 1700, muzzleY: -74,
     jumpSpeed: 480,
   }),
 });

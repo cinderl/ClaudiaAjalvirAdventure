@@ -14,24 +14,24 @@ export const LEVELS = Object.freeze([
     accent: '#70e1b2', difficulty: 'Boss',
   }),
   Object.freeze({
-    id: 'school', number: 3, name: 'Examen de mates', shortName: 'Examen de mates',
+    id: 'countryside', number: 3, name: 'Romería', shortName: 'Romería',
+    scene: 'CountrysideScene', description: 'Sunshine, wildflowers & a picnic adventure',
+    accent: '#ffd166', difficulty: 'Gentle',
+  }),
+  Object.freeze({
+    id: 'school', number: 4, name: 'Examen de Mates', shortName: 'Examen de Mates',
     scene: 'SchoolScene', description: 'Face the teacher and his flying books',
     accent: '#ffb88c', difficulty: 'Boss',
   }),
   Object.freeze({
-    id: 'bullring', number: 4, name: 'Capea', shortName: 'Capea',
+    id: 'bullring', number: 5, name: 'Capea', shortName: 'Capea',
     scene: 'BullringScene', description: 'Jump the bulls to the sound of the band',
     accent: '#ffd166', difficulty: 'Easy',
   }),
   Object.freeze({
-    id: 'home', number: 5, name: 'Mamá', shortName: 'Mamá',
+    id: 'home', number: 6, name: 'Mamá', shortName: 'Mamá',
     scene: 'HomeScene', description: 'Face Mum and her flying flip-flops',
     accent: '#ffb88c', difficulty: 'Boss',
-  }),
-  Object.freeze({
-    id: 'countryside', number: 6, name: 'Romería', shortName: 'Romería',
-    scene: 'CountrysideScene', description: 'Sunshine, wildflowers & a picnic adventure',
-    accent: '#ffd166', difficulty: 'Gentle',
   }),
   Object.freeze({
     id: 'patio', number: 7, name: 'Patio', shortName: 'Patio',

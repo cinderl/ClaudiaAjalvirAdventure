@@ -9,7 +9,7 @@ for (const [direction, key, expectedFacing] of [['right', 'ArrowRight', 1], ['le
     await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
     await page.evaluate(() => {
       const scene = game.scene.getScene('CountrysideScene');
-      scene.player.respawn(320, 450);
+      scene.player.respawn(320, 486);
       scene.poseSamples = [];
       scene.events.on('postupdate', () => {
         const player = scene.player;
@@ -43,7 +43,7 @@ test('front-facing idle artwork keeps its original orientation after moving eith
   await page.waitForFunction(() => window.game?.scene.isActive('MenuScene'));
   await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
   await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
-  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.respawn(320, 450));
+  await page.evaluate(() => game.scene.getScene('CountrysideScene').player.respawn(320, 486));
   for (const [key, facing] of [['ArrowLeft', -1], ['ArrowRight', 1]]) {
     await page.keyboard.down(key);
     await page.waitForFunction((direction) => game.scene.getScene('CountrysideScene').player.facing === direction, facing);
