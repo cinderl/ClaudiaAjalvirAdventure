@@ -4,6 +4,16 @@
 
 An original, friendly side-scrolling arcade platformer built with Phaser 3. Explore the countryside, bullring, secret factory and village square as Claudia, collect stars, and take on colourful original enemies. All levels are available immediately; checkpoints and unlimited retries keep the adventure approachable.
 
+## Gameplay
+
+[![Claudia's Ajalvir Adventure gameplay video](https://img.youtube.com/vi/hJ_m1rf4bxo/hqdefault.jpg)](https://youtu.be/hJ_m1rf4bxo)
+
+▶ [Watch the gameplay video on YouTube](https://youtu.be/hJ_m1rf4bxo)
+
+| Patio | Examen de Mates |
+| --- | --- |
+| ![Claudia and Coco in Patio](img/captures/picture.png) | ![Claudia facing the teacher in Examen de Mates](img/captures/picture1.png) |
+
 ## Play
 
 Requirements: Docker with Compose; for rebuilding, Node.js 20+, Python 3 and Pillow (`python3 -m pip install Pillow`).
