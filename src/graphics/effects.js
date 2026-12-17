@@ -22,12 +22,6 @@ export function createCoreTextures(scene) {
   g.fillStyle(0xffffff).fillCircle(8, 7, 3);
   g.generateTexture('enemy-orb', 20, 20).clear();
 
-  g.fillStyle(0x283653).fillRoundedRect(0, 6, 47, 17, 5);
-  g.fillStyle(0x61718e).fillRoundedRect(4, 7, 35, 9, 3);
-  g.fillStyle(0xffd166).fillTriangle(35, 4, 51, 13, 35, 22);
-  g.fillStyle(0xfff4bd).fillCircle(40, 13, 4);
-  g.generateTexture('star-popper', 52, 28).clear();
-
   g.fillStyle(0xffffff).fillCircle(4, 4, 4);
   g.generateTexture('particle', 8, 8).destroy();
 }

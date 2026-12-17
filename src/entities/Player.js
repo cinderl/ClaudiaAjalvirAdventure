@@ -18,7 +18,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.lastGroundedAt = -10000;
     this.bufferedJumpAt = -10000;
     this.shootReadyAt = 0;
-    this.shootUntil = 0;
     this.dogReadyAt = 0;
     this.invulnerableUntil = 0;
     this.hurtUntil = 0;
@@ -26,7 +25,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.runFrame = 0;
     this.nextRunFrameAt = 0;
     this.visual = scene.add.image(x, y, 'claudia-idle').setOrigin(0.5, 1).setDepth(DEPTH.player);
-    this.weapon = scene.add.image(x, y, 'star-popper').setDepth(DEPTH.player + 1).setVisible(false);
     this.setPose('idle');
     this.body.setAllowGravity(true);
     this.body.setSize(P.standingWidth, P.standingHeight, false).setOffset(0, 0);
@@ -37,9 +35,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       : 0;
     this.syncVisual = () => {
       this.visual?.setPosition(this.x, this.y + visualOffsetY);
-      if (this.weapon?.visible) {
-        this.weapon.setPosition(this.x + this.facing * 33, this.y - (this.crouched ? P.crouchHeight : P.standingHeight) + (this.crouched ? 26 : 51));
-      }
     };
     scene.events.on('postupdate', this.syncVisual);
     scene.events.once('shutdown', () => scene.events.off('postupdate', this.syncVisual));
@@ -104,7 +99,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.controls.shoot && time >= this.shootReadyAt && time >= this.hurtUntil) this.shoot(time);
     if (this.controls.consumeDogAttack() && time >= this.dogReadyAt && time >= this.hurtUntil) this.launchDog(time);
     this.updateAnimation(time);
-    this.updateWeapon(time);
     // Idle is front-facing, so keep its original orientation. The airborne
     // poses face left; running and crouching face right.
     const airbornePose = this.visual.texture.key === 'claudia-jump' || this.visual.texture.key === 'claudia-fall';
@@ -172,7 +166,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   shoot(time) {
     this.shootReadyAt = time + P.shootCooldownMs;
-    this.shootUntil = time + P.shootAnimationMs;
     const direction = this.facing;
     const x = this.x + direction * 48;
     const y = this.body.y + (this.crouched ? 26 : 51);
@@ -220,15 +213,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.scene.cameras.main.shake(45, 0.001);
   }
 
-  updateWeapon(time) {
-    const shooting = time < this.shootUntil;
-    this.weapon.setVisible(shooting && !this.dead);
-    if (!shooting) return;
-    this.weapon.setFlipX(this.facing < 0);
-    this.weapon.setPosition(this.x + this.facing * 33, this.body.y + (this.crouched ? 26 : 51));
-    this.weapon.setRotation(0);
-  }
-
   takeDamage(amount = 1, sourceX = this.x) {
     const time = this.scene.time.now;
     if (time < this.invulnerableUntil || this.dead) return false;
@@ -258,7 +242,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   destroy(fromScene) {
     this.scene?.events.off('postupdate', this.syncVisual);
     this.visual?.destroy();
-    this.weapon?.destroy();
     super.destroy(fromScene);
   }
 }

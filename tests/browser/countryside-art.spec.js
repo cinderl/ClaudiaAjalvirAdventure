@@ -14,22 +14,64 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
     return {
       background: scene.textures.exists('countryside-background'),
       ground: scene.textures.exists('countryside-ground-art'),
-      platform: scene.textures.exists('countryside-platform-art'),
+      platforms: [0, 1, 2, 3].map((index) => scene.textures.exists(`countryside-platform-art-${index}`)),
+      platformArtwork: [...scene.solids.getChildren(), ...scene.movers.getChildren()]
+        .filter((block) => block.platformArtwork)
+        .map((block) => ({ width: block.platformArtwork.displayWidth, collisionWidth: block.width, texture: block.platformArtwork.texture.key })),
       enemies: ['hunter', 'veal', 'seal', 'peacock'].map((type) => {
         const enemy = scene.enemies.getChildren().find((item) => item.enemyType === type);
-        return { type: enemy?.enemyType, frames: enemy?._textureKeys.length, loaded: enemy?._textureKeys.every((key) => scene.textures.exists(key)) };
+        const peacockHeadPixels = type === 'peacock' ? enemy?._textureKeys.map((key) => {
+          const source = scene.textures.get(key).getSourceImage();
+          const canvas = document.createElement('canvas');
+          canvas.width = source.width;
+          canvas.height = source.height;
+          const context = canvas.getContext('2d');
+          context.drawImage(source, 0, 0);
+          const pixels = context.getImageData(0, 0, source.width, Math.floor(source.height * 0.45)).data;
+          let count = 0;
+          for (let alpha = 3; alpha < pixels.length; alpha += 4) if (pixels[alpha] > 0) count += 1;
+          return count;
+        }) : undefined;
+        return { type: enemy?.enemyType, frames: enemy?._textureKeys.length, loaded: enemy?._textureKeys.every((key) => scene.textures.exists(key)), peacockHeadPixels };
       }),
     };
   });
   expect(art.background).toBe(true);
   expect(art.ground).toBe(true);
-  expect(art.platform).toBe(true);
+  expect(art.platforms).toEqual([true, true, true, true]);
+  expect(art.platformArtwork.length).toBeGreaterThanOrEqual(17);
+  expect(new Set(art.platformArtwork.map(({ width }) => width)).size).toBeGreaterThan(1);
+  expect(new Set(art.platformArtwork.map(({ texture }) => texture)).size).toBe(4);
   expect(art.enemies).toEqual([
-    { type: 'hunter', frames: 8, loaded: true },
-    { type: 'veal', frames: 8, loaded: true },
-    { type: 'seal', frames: 8, loaded: true },
-    { type: 'peacock', frames: 4, loaded: true },
+    { type: 'hunter', frames: 8, loaded: true, peacockHeadPixels: undefined },
+    { type: 'veal', frames: 8, loaded: true, peacockHeadPixels: undefined },
+    { type: 'seal', frames: 8, loaded: true, peacockHeadPixels: undefined },
+    { type: 'peacock', frames: 4, loaded: true, peacockHeadPixels: expect.arrayContaining([expect.any(Number)]) },
   ]);
+  expect(art.enemies[3].peacockHeadPixels.every((count) => count > 15)).toBe(true);
+});
+
+test('Claudia fires stars directly without a separate throwing-arm overlay', async ({ page }) => {
+  await start(page);
+  const result = await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    const player = scene.player;
+    player.setPose('idle');
+    const poseBefore = player.visual.texture.key;
+    player.shoot(scene.time.now);
+    const star = scene.playerProjectiles.getChildren().find((shot) => shot.active && !shot.isDogAttack);
+    return {
+      poseBefore,
+      poseAfter: player.visual.texture.key,
+      hasThrowingOverlay: !!player.weapon,
+      starActive: !!star,
+      starSpeed: star?.body.velocity.x,
+    };
+  });
+  expect(result.poseAfter).toBe(result.poseBefore);
+  expect(result.hasThrowingOverlay).toBe(false);
+  expect(result.starActive).toBe(true);
+  expect(Math.abs(result.starSpeed)).toBeGreaterThan(0);
 });
 
 test('peacock tracks Claudia and throws an aimed egg; countryside storks fly by', async ({ page }) => {

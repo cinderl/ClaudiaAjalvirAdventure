@@ -147,12 +147,20 @@ export class BaseLevelScene extends Phaser.Scene {
   addBlock(definition, moving = false, oneWay = false) {
     const countryside = this.levelData.theme === 'countryside';
     const texture = definition.kind === 'barrier' ? 'bullring-barrier'
-      : countryside && definition.kind !== 'low' ? `countryside-${definition.y < 440 ? 'platform' : 'ground'}-art`
+      : countryside && definition.kind !== 'low' ? 'countryside-ground-art'
         : `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
     const block = this.add.tileSprite(definition.x, definition.y, definition.width, definition.height, texture)
       .setOrigin(0, 0).setDepth(DEPTH.platform);
-    if (countryside && definition.kind !== 'low') {
-      block.setTileScale(definition.y < 440 ? 0.36 : 0.62, definition.y < 440 ? 0.4 : 0.6);
+    if (countryside && definition.y < 440 && definition.kind !== 'low') {
+      const artIndex = this.countrysidePlatformArtIndex++ % 4;
+      const art = this.add.image(definition.x + definition.width / 2, definition.y, `countryside-platform-art-${artIndex}`)
+        .setOrigin(0.5, 0).setDepth(DEPTH.platform);
+      const artWidth = definition.width;
+      art.setDisplaySize(artWidth, artWidth * art.height / art.width);
+      block.setAlpha(0);
+      block.platformArtwork = art;
+    } else if (countryside && definition.kind !== 'low') {
+      block.setTileScale(0.62, 0.6);
     }
     // Supplied panoramas already include the arena floor; retain its physics
     // body without painting over the artwork.
@@ -181,6 +189,7 @@ export class BaseLevelScene extends Phaser.Scene {
   }
 
   buildGeometry() {
+    this.countrysidePlatformArtIndex = 0;
     this.levelData.ground.forEach((block) => this.addBlock(block));
     this.levelData.platforms.forEach((block) => this.addBlock(block, false, true));
     this.levelData.obstacles.forEach((block) => this.addBlock(block));
@@ -462,6 +471,10 @@ export class BaseLevelScene extends Phaser.Scene {
       const safeVelocity = Phaser.Math.Clamp(velocity, -maxSpeed, maxSpeed);
       if (def.axis === 'x') platform.body.setVelocityX(safeVelocity);
       else platform.body.setVelocityY(safeVelocity);
+      if (platform.platformArtwork) {
+        platform.platformArtwork.setPosition(platform.x + platform.width / 2, platform.y);
+        platform.platformArtwork.setDepth(platform.y + platform.platformArtwork.displayHeight < 450 ? DEPTH.platform : DEPTH.scenery);
+      }
     });
     this.collectibles.children.iterate((item) => {
       if (item.active) {

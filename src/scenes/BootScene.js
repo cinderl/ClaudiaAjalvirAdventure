@@ -14,7 +14,10 @@ import teacherRunning from '../generated/teacher-running.png';
 import dogRunning from '../generated/dog-running.png';
 import countrysideBackground from '../generated/countryside-background.jpg';
 import countrysideGround from '../generated/countryside-ground.png';
-import countrysidePlatform from '../generated/countryside-platform.png';
+import countrysidePlatforms from '../generated/countryside-platform-0.png';
+import countrysidePlatform1 from '../generated/countryside-platform-1.png';
+import countrysidePlatform2 from '../generated/countryside-platform-2.png';
+import countrysidePlatform3 from '../generated/countryside-platform-3.png';
 import hunterRunning from '../generated/hunter-running.png';
 import vealRunning from '../generated/veal-running.png';
 import sealRunning from '../generated/seal-running.png';
@@ -39,7 +42,8 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('dog-running-sheet', dogRunning, { frameWidth: 128, frameHeight: 86 });
     this.load.image('countryside-background', countrysideBackground);
     this.load.image('countryside-ground-art', countrysideGround);
-    this.load.image('countryside-platform-art', countrysidePlatform);
+    [countrysidePlatforms, countrysidePlatform1, countrysidePlatform2, countrysidePlatform3]
+      .forEach((image, index) => this.load.image(`countryside-platform-art-${index}`, image));
     this.load.image('hunter-running-sheet', hunterRunning);
     this.load.image('veal-running-sheet', vealRunning);
     this.load.image('seal-running-sheet', sealRunning);
