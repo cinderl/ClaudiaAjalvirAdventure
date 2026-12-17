@@ -844,6 +844,16 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.setFacing(target.x < this.x ? -1 : 1);
     }
 
+    if (this.enemyType === 'hunter' && this._textureKeys.length > 1) {
+      this._animationTime += dt;
+      if (this._animationTime >= this.config.animationMs) {
+        this._animationTime %= this.config.animationMs;
+        this._animationFrame = (this._animationFrame + 1) % this._textureKeys.length;
+        this.setTexture(this._textureKeys[this._animationFrame]);
+        this.setFlipX(this.facing < 0);
+      }
+    }
+
     this._attackTime -= dt;
     if (this._attackTime > 0) return;
 

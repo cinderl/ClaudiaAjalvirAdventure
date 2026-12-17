@@ -991,7 +991,7 @@ function worldImage(scene, state, key, x, y, depth, scale = 1) {
 function buildCountryside(scene, state, worldWidth) {
   const panorama = scene.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'countryside-background')
     .setOrigin(0).setScrollFactor(0).setDepth(DEPTH.backdrop - 20)
-    .setTileScale(0.68, 0.68);
+    .setTileScale(1, 0.68);
   state.objects.push(panorama);
   state.layers.push({ tile: panorama, parallax: 0.11, drift: 0 });
 }
