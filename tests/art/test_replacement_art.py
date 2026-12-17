@@ -1,0 +1,66 @@
+"""Checks the replacement character sheets and their background removal."""
+import importlib.util
+import sys
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts'))
+
+
+def load_script(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / 'scripts' / f'{name}.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+art = load_script('prepare_art')
+mum = load_script('prepare_mum')
+teacher = load_script('prepare_teacher')
+stork = load_script('prepare_stork')
+
+
+class ReplacementArtTests(unittest.TestCase):
+    def test_claudia_source_poses_have_transparency_and_keep_colored_details(self):
+        sheet = Image.open(art.SOURCE).convert('RGBA')
+        self.assertEqual(sheet.size, (1146, 864))
+        for name, bounds in art.POSES.items():
+            with self.subTest(pose=name):
+                pose = art.remove_black_matte(sheet.crop(bounds))
+                self.assertIsNotNone(pose.getchannel('A').getextrema())
+                self.assertLess(pose.getchannel('A').getextrema()[0], 255)
+                self.assertGreater(pose.getchannel('A').getextrema()[1], 0)
+
+    def test_mum_crops_are_inside_the_replacement_sheet(self):
+        sheet = Image.open(mum.SOURCE).convert('RGBA')
+        self.assertEqual(sheet.size, mum.SHEET_SIZE)
+        for left, right in mum.BOUNDS:
+            frame = mum.largest_component(art.remove_black_matte(sheet.crop((left, 440, right, 635))))
+            self.assertGreater(frame.width, 100)
+            self.assertGreater(frame.height, 90)
+        jump = mum.largest_component(art.remove_black_matte(sheet.crop(mum.JUMP_BOUNDS)))
+        self.assertGreater(jump.width, 100)
+        self.assertGreater(jump.height, 140)
+
+    def test_teacher_and_stork_green_screen_is_removed(self):
+        sheet = Image.open(teacher.SOURCE).convert('RGBA')
+        self.assertEqual(sheet.size, (1146, 864))
+        for left, right in teacher.BOUNDS:
+            frame = teacher.largest_component(art.remove_green_matte(sheet.crop((left, 440, right, 635))))
+            self.assertGreater(frame.width, 90)
+            self.assertGreater(frame.height, 100)
+
+        birds = Image.open(stork.SOURCE).convert('RGBA')
+        self.assertEqual(birds.size, stork.SHEET_SIZE)
+        self.assertEqual(len(stork.FRAME_BOUNDS), 8)
+        for bounds in stork.FRAME_BOUNDS:
+            frame = art.remove_green_matte(birds.crop(bounds))
+            self.assertLess(frame.getchannel('A').getextrema()[0], 255)
+            self.assertGreater(frame.getchannel('A').getextrema()[1], 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
