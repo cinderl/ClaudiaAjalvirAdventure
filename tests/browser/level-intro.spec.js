@@ -52,7 +52,7 @@ for (const [id, sceneKey, name, message] of introductions) {
   });
 }
 
-test('restart and next level show an intro, checkpoint retry does not', async ({ page }) => {
+test('restart, replay and next level show an intro, checkpoint retry does not', async ({ page }) => {
   await openIntro(page, 'square');
   await canvasPoint(page, 600, 380);
   await page.waitForFunction(() => game.scene.isActive('SquareScene'));
@@ -71,6 +71,13 @@ test('restart and next level show an intro, checkpoint retry does not', async ({
   await page.evaluate(() => game.scene.getScene('SquareScene').completeLevel());
   await page.waitForFunction(() => game.scene.isActive('LevelCompleteScene'));
   await canvasPoint(page, 500, 326);
+  await page.waitForFunction(() => game.scene.isActive('LevelIntroScene'));
+  expect(await page.evaluate(() => game.scene.getScene('LevelIntroScene').level.id)).toBe('peacock');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => game.scene.isActive('PeacockScene'));
+  await page.evaluate(() => game.scene.getScene('PeacockScene').completeLevel());
+  await page.waitForFunction(() => game.scene.isActive('LevelCompleteScene'));
+  await canvasPoint(page, 396, 398);
   await page.waitForFunction(() => game.scene.isActive('LevelIntroScene'));
   expect(await page.evaluate(() => game.scene.getScene('LevelIntroScene').level.id)).toBe('peacock');
 });
