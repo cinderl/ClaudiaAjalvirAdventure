@@ -50,6 +50,78 @@ Choose a level on the title screen, or use Continue to return to the most recent
 
 In La Plaza, dodge the pursuing storks and their falling eggs for 30 seconds, then reach the exit door. The storks cannot be defeated with shots, and the countdown pauses when the game is paused.
 
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph Runtime["Runtime modules"]
+        main["src/main.js<br/>Phaser config + shared services"]
+        scenes["src/scenes<br/>Boot · Menu · Intro · levels · overlays"]
+        base["BaseLevelScene<br/>world, physics, HUD, checkpoints"]
+        levels["src/levels<br/>catalogue + level definitions"]
+        entities["src/entities<br/>Claudia, enemies and bosses"]
+        systems["src/input · src/graphics · src/audio · src/ui"]
+        core["src/core<br/>constants, RunState, SaveStore"]
+
+        main --> scenes
+        main --> systems
+        main --> core
+        scenes --> base
+        base --> levels
+        base --> entities
+        base --> systems
+        base --> core
+    end
+
+    subgraph Packaging["Single-file build"]
+        inputs["src/ + img/"] --> build["scripts/build.mjs"] --> output["index.html + dist/index.html"]
+    end
+
+    output -. "served to the browser" .-> main
+```
+
+`BaseLevelScene` owns the shared gameplay loop, while the concrete level scenes only add level-specific behavior. Level IDs are stable save keys, so reordering levels does not invalidate checkpoints or scores.
+
+## Game flow
+
+```mermaid
+stateDiagram-v2
+    [*] --> BootScene
+    BootScene --> MenuScene
+    MenuScene --> LevelIntroScene: select a level
+    MenuScene --> CreditsScene: credits
+    CreditsScene --> MenuScene: back
+    LevelIntroScene --> LevelScene: Continuar
+    LevelScene --> PauseScene: Esc
+    PauseScene --> LevelScene: keep playing
+    PauseScene --> LevelIntroScene: restart level
+    PauseScene --> MenuScene: main menu
+    LevelScene --> LevelCompleteScene: goal reached
+    LevelCompleteScene --> LevelIntroScene: next / replay
+    LevelCompleteScene --> MenuScene: menu
+    LevelScene --> GameOverScene: no health left
+    GameOverScene --> LevelScene: continue from checkpoint
+    GameOverScene --> LevelIntroScene: restart level
+    GameOverScene --> MenuScene: main menu
+```
+
+Every new level start, restart, replay and next-level transition goes through `LevelIntroScene`. Continuing from a checkpoint skips the introduction and resumes directly in the level.
+
+## Levels
+
+```mermaid
+flowchart TB
+    patio["1 · Patio<br/>Coco, Mamá, Papá and the garden"] --> plaza["2 · La Plaza<br/>survive 30 seconds of storks"]
+    plaza --> peacock["3 · Pavo Real<br/>boss: peacock feathers"]
+    peacock --> countryside["4 · Romería<br/>platforms and wildlife"]
+    countryside --> school["5 · Examen de Mates<br/>boss: flying books"]
+    school --> bullring["6 · Capea<br/>bulls and barriers"]
+    bullring --> home["7 · Mamá<br/>boss: flip-flops"]
+    home --> factory["8 · Nivel Secreto<br/>factory and robot"]
+```
+
+All eight levels are selectable from the title screen. Completing a level offers the next card in this sequence; Nivel Secreto is the final level.
+
 ## Development and tests
 
 ```sh
@@ -62,4 +134,4 @@ npm run test:e2e                 # tests the Nginx-served release on port 3344
 
 Source artwork lives in `img/`. `npm run prepare:art` regenerates Claudia's embedded idle/action frames from `img/claudiapixelart.jpg` and the eight running frames from `img/ClaudiaRunning.jpg`. The normal build also extracts the bull, dog, Mum, teacher and stork sprite sheets and embeds the intro and level backgrounds from `img/` at build time; these images are not fetched at runtime. Other scenery, effects and audio are generated in code.
 
-See [architecture](docs/architecture.md), [physics](docs/physics.md), [adding levels](docs/levels.md), [art and audio](docs/art-and-audio.md), and [testing](docs/testing.md).
+See [design guidelines](docs/design-guidelines.md), [architecture](docs/architecture.md), [physics](docs/physics.md), [adding levels](docs/levels.md), [art and audio](docs/art-and-audio.md), and [testing](docs/testing.md).
