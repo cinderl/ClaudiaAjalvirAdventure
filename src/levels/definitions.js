@@ -11,14 +11,14 @@ export const COUNTRYSIDE = {
   spawn: { x: 130, y: 448 }, goal: { x: 7110, y: 353 },
   ground: countrysideGround.map(([x, width]) => ({ x, y: 450, width, height: 100, kind: 'earth' })),
   platforms: [
-    { x: 510, y: 350, width: 220, height: 28 }, { x: 790, y: 278, width: 180, height: 28 },
-    { x: 1390, y: 338, width: 145, height: 26 }, { x: 1580, y: 358, width: 130, height: 25 },
-    { x: 1820, y: 335, width: 260, height: 28 }, { x: 2200, y: 285, width: 190, height: 28 },
-    { x: 2960, y: 340, width: 240, height: 28 }, { x: 3370, y: 300, width: 170, height: 28 },
-    { x: 3500, y: 355, width: 150, height: 26 }, { x: 3810, y: 340, width: 230, height: 28 },
-    { x: 4590, y: 305, width: 220, height: 28 }, { x: 5100, y: 350, width: 180, height: 28 },
-    { x: 5310, y: 360, width: 130, height: 26 }, { x: 5690, y: 320, width: 230, height: 28 },
-    { x: 6220, y: 275, width: 180, height: 28 },
+    { x: 510, y: 350, width: 300, height: 28 }, { x: 830, y: 278, width: 250, height: 28 },
+    { x: 1390, y: 338, width: 220, height: 26 }, { x: 1630, y: 358, width: 210, height: 25 },
+    { x: 1850, y: 335, width: 320, height: 28 }, { x: 2230, y: 285, width: 270, height: 28 },
+    { x: 2960, y: 340, width: 300, height: 28 }, { x: 3370, y: 300, width: 250, height: 28 },
+    { x: 3540, y: 355, width: 210, height: 26 }, { x: 3810, y: 340, width: 290, height: 28 },
+    { x: 4590, y: 305, width: 290, height: 28 }, { x: 5100, y: 350, width: 250, height: 28 },
+    { x: 5350, y: 360, width: 210, height: 26 }, { x: 5690, y: 320, width: 290, height: 28 },
+    { x: 6220, y: 275, width: 260, height: 28 },
   ],
   obstacles: [
     { x: 2470, y: 330, width: 250, height: 42, kind: 'low' },
@@ -126,7 +126,7 @@ export const BULLRING = {
 // A compact survival arena: the exit appears only after a full active minute.
 export const SQUARE = {
   id: 'square', theme: 'square', width: 960, killY: 620,
-  playerVisualOffsetY: 64,
+  playerVisualOffsetY: 64, playerBodyInsetY: 64,
   spawn: { x: 120, y: 468 }, goal: { x: 840, y: 373 },
   survivalDurationMs: 60000,
   ground: [{ x: 0, y: 470, width: 960, height: 60, kind: 'paving' }],
@@ -142,6 +142,18 @@ export const SQUARE = {
     [230, 415], [350, 415], [470, 415], [590, 415], [710, 415],
     [290, 345], [410, 330], [530, 345], [650, 330], [770, 345],
   ],
+};
+
+// A single-screen peacock boss encounter using the Square scenery.
+export const PEACOCK = {
+  id: 'peacock', theme: 'square', width: 960, killY: 620,
+  playerVisualOffsetY: 64, playerBodyInsetY: 64,
+  spawn: SQUARE.spawn, goal: SQUARE.goal,
+  ground: SQUARE.ground,
+  platforms: [], obstacles: [], movingPlatforms: [],
+  checkpoints: [{ x: 120, y: 468 }],
+  enemies: [['peacockboss', 710, 470, { leftBound: 160, rightBound: 900, shootRange: 1000 }]],
+  collectibles: [],
 };
 
 // The last encounter takes place in a single-screen arena.

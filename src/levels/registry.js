@@ -9,27 +9,32 @@ export const LEVELS = Object.freeze([
     accent: '#ffd166', difficulty: 'Survival',
   }),
   Object.freeze({
-    id: 'school', number: 2, name: 'School Showdown', shortName: 'School',
+    id: 'peacock', number: 2, name: 'Peacock Showdown', shortName: 'Peacock',
+    scene: 'PeacockScene', description: 'Face the peacock and his flying feathers',
+    accent: '#70e1b2', difficulty: 'Boss',
+  }),
+  Object.freeze({
+    id: 'school', number: 3, name: 'School Showdown', shortName: 'School',
     scene: 'SchoolScene', description: 'Face the teacher and his flying books',
     accent: '#ffb88c', difficulty: 'Boss',
   }),
   Object.freeze({
-    id: 'bullring', number: 3, name: 'The Bullring', shortName: 'Bullring',
+    id: 'bullring', number: 4, name: 'The Bullring', shortName: 'Bullring',
     scene: 'BullringScene', description: 'Jump the bulls to the sound of the band',
     accent: '#ffd166', difficulty: 'Easy',
   }),
   Object.freeze({
-    id: 'home', number: 4, name: 'Showdown at Home', shortName: 'Home',
+    id: 'home', number: 5, name: 'Showdown at Home', shortName: 'Home',
     scene: 'HomeScene', description: 'Face Mum and her flying flip-flops',
     accent: '#ffb88c', difficulty: 'Boss',
   }),
   Object.freeze({
-    id: 'countryside', number: 5, name: 'Ajalvir Countryside', shortName: 'Countryside',
+    id: 'countryside', number: 6, name: 'Ajalvir Countryside', shortName: 'Countryside',
     scene: 'CountrysideScene', description: 'Sunshine, wildflowers & a picnic adventure',
     accent: '#ffd166', difficulty: 'Gentle',
   }),
   Object.freeze({
-    id: 'factory', number: 6, name: 'The Secret Factory', shortName: 'Secret Factory',
+    id: 'factory', number: 7, name: 'The Secret Factory', shortName: 'Secret Factory',
     scene: 'FactoryScene', description: 'Whirring machines & one very grumpy robot',
     accent: '#70e1b2', difficulty: 'Easy +',
   }),

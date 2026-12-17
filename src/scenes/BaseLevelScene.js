@@ -319,14 +319,14 @@ export class BaseLevelScene extends Phaser.Scene {
     this.physics.add.collider(this.enemies, this.solids);
     this.physics.add.collider(this.enemies, this.movers);
     this.physics.add.overlap(this.player, this.enemies, (_player, enemy) => {
-      if (enemy.active && !['mum', 'teacher'].includes(enemy.enemyType)) this.player.takeDamage(1, enemy.x);
+      if (enemy.active && !['mum', 'teacher', 'peacockboss'].includes(enemy.enemyType)) this.player.takeDamage(1, enemy.x);
     });
     this.physics.add.overlap(this.player, this.enemyProjectiles, (_player, shot) => {
       recycleProjectile(shot);
       this.player.takeDamage(1, shot.x);
     });
     this.physics.add.overlap(this.playerProjectiles, this.enemyProjectiles, (playerShot, enemyShot) => {
-      const interceptableSpecialShot = enemyShot.isFlipFlop || enemyShot.isBook || enemyShot.isEgg;
+      const interceptableSpecialShot = enemyShot.isFlipFlop || enemyShot.isBook || enemyShot.isEgg || enemyShot.isFeather;
       if (!playerShot.active || !enemyShot.active || !interceptableSpecialShot) return;
       const x = (playerShot.x + enemyShot.x) / 2;
       const y = (playerShot.y + enemyShot.y) / 2;
@@ -383,7 +383,10 @@ export class BaseLevelScene extends Phaser.Scene {
         if (!this.bossMessage || this.time.now > this.bossMessageUntil) {
           this.bossMessageUntil = this.time.now + 1800;
           this.bossMessage?.destroy();
-          const message = this.boss.enemyType === 'mum' ? 'Hit Mum 20 times to win!' : this.boss.enemyType === 'teacher' ? 'Hit the teacher 20 times to win!' : 'The big robot needs a little more sparkle!';
+          const message = this.boss.enemyType === 'mum' ? 'Hit Mum 20 times to win!'
+            : this.boss.enemyType === 'teacher' ? 'Hit the teacher 20 times to win!'
+              : this.boss.enemyType === 'peacockboss' ? 'Hit the peacock 20 times to win!'
+                : 'The big robot needs a little more sparkle!';
           this.bossMessage = text(this, this.player.x, this.player.body.y - 35, message, 17, { color: '#ffd166' }).setDepth(DEPTH.hud);
         }
         return;
@@ -419,11 +422,16 @@ export class BaseLevelScene extends Phaser.Scene {
         .setScrollFactor(0).setDepth(DEPTH.hud);
       this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
     }
-    if (['home', 'school'].includes(this.levelData.id)) {
-      this.bossLabel = this.levelData.id === 'home' ? 'MUM' : 'TEACHER';
+    if (['home', 'school', 'peacock'].includes(this.levelData.id)) {
+      this.bossLabel = { home: 'MUM', school: 'TEACHER', peacock: 'PEACOCK' }[this.levelData.id];
       this.mumText = text(this, GAME_WIDTH / 2, 99, `${this.bossLabel} · 20 / 20`, 22, { color: '#ffd166' })
         .setScrollFactor(0).setDepth(DEPTH.hud);
-      const hint = text(this, GAME_WIDTH / 2, 130, this.levelData.id === 'home' ? 'Hit Mum 20 times! Watch out for her flip-flops.' : 'Hit the teacher 20 times! Watch out for his books.', 17, { color: '#fff5d6' })
+      const hintMessage = {
+        home: 'Hit Mum 20 times! Watch out for her flip-flops.',
+        school: 'Hit the teacher 20 times! Watch out for his books.',
+        peacock: 'Hit the peacock 20 times! Watch out for his feathers.',
+      }[this.levelData.id];
+      const hint = text(this, GAME_WIDTH / 2, 130, hintMessage, 17, { color: '#fff5d6' })
         .setScrollFactor(0).setDepth(DEPTH.hud);
       this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
     }
@@ -509,7 +517,7 @@ export class BaseLevelScene extends Phaser.Scene {
         const camera = this.cameras.main;
         // Flip-flops cross the full arena. Let the screen bounds recycle them;
         // wall-clock expiry can cut their range short when physics runs slowly.
-        const lifetime = shot.isFlipFlop || shot.isBook ? Infinity : 1800;
+        const lifetime = shot.isFlipFlop || shot.isBook || shot.isFeather ? Infinity : 1800;
         if (time - shot.spawnedAt > lifetime || shot.x < camera.scrollX - 80 || shot.x > camera.scrollX + GAME_WIDTH + 80 || shot.y < -100 || shot.y > GAME_HEIGHT + 100) recycleProjectile(shot);
       });
     }
@@ -585,5 +593,6 @@ export function recycleProjectile(shot) {
   shot.isDogAttack = false;
   shot.isEgg = false;
   shot.isStorkDrop = false;
+  shot.isFeather = false;
   if (shot.body) shot.body.enable = false;
 }

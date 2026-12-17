@@ -1,6 +1,6 @@
 import { BaseLevelScene } from './BaseLevelScene.js';
 import { createEnemy } from '../entities/enemies.js';
-import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, HOME, SCHOOL } from '../levels/definitions.js';
+import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, PEACOCK, HOME, SCHOOL } from '../levels/definitions.js';
 
 // Separate concrete scenes satisfy independent lifecycle and level identity.
 export class CountrysideScene extends BaseLevelScene {
@@ -66,6 +66,10 @@ export class BullringScene extends BaseLevelScene {
 
 export class SquareScene extends BaseLevelScene {
   constructor() { super('SquareScene', SQUARE); }
+}
+
+export class PeacockScene extends BaseLevelScene {
+  constructor() { super('PeacockScene', PEACOCK); }
 }
 
 export class HomeScene extends BaseLevelScene {

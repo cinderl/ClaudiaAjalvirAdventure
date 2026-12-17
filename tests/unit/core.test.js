@@ -56,12 +56,13 @@ test('all levels are registered and directly selectable', () => {
   assert.ok(LEVELS.length >= 2);
   assert.equal(getLevel('factory').id, 'factory');
   assert.equal(getNextLevel('countryside').id, 'factory');
-  assert.equal(getNextLevel('square').id, 'school');
+  assert.equal(getNextLevel('square').id, 'peacock');
+  assert.equal(getNextLevel('peacock').id, 'school');
   assert.equal(getNextLevel('school').id, 'bullring');
   assert.equal(getNextLevel('bullring').id, 'home');
   assert.equal(getNextLevel('home').id, 'countryside');
   assert.equal(getNextLevel('factory'), null);
-  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['square', 1], ['school', 2], ['bullring', 3], ['home', 4], ['countryside', 5], ['factory', 6]]);
+  assert.deepEqual(LEVELS.map(({ id, number }) => [id, number]), [['square', 1], ['peacock', 2], ['school', 3], ['bullring', 4], ['home', 5], ['countryside', 6], ['factory', 7]]);
 });
 
 test('checkpoint retry and level restart restore their respective scores', () => {

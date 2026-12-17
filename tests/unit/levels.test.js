@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, HOME, SCHOOL } from '../../src/levels/definitions.js';
+import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, PEACOCK, HOME, SCHOOL } from '../../src/levels/definitions.js';
 import { LEVELS, getNextLevel } from '../../src/levels/registry.js';
 import { PLAYER_PHYSICS } from '../../src/core/constants.js';
 
@@ -47,6 +47,8 @@ test('countryside uses the supplied wildlife and periodic-bird enemy roster', ()
   assert.deepEqual([...new Set(COUNTRYSIDE.enemies.map(([type]) => type))].sort(), ['hunter', 'peacock', 'seal', 'veal']);
   assert.ok(COUNTRYSIDE.enemies.some(([type]) => type === 'hunter'));
   assert.ok(COUNTRYSIDE.enemies.some(([type]) => type === 'peacock'));
+  assert.ok(COUNTRYSIDE.platforms.every(({ width }) => width >= 200), 'rocky islands should have broad landing surfaces');
+  assert.ok(new Set(COUNTRYSIDE.platforms.map(({ width }) => width)).size > 5, 'platform widths should vary');
 });
 
 test('square is a one-minute, single-screen stork survival arena', () => {
@@ -65,6 +67,10 @@ test('square is a one-minute, single-screen stork survival arena', () => {
   assert.notEqual(SQUARE.enemies[0][3].speed, SQUARE.enemies[1][3].speed);
   assert.ok(SQUARE.goal.x > SQUARE.spawn.x && SQUARE.goal.x < SQUARE.width);
   assert.equal(SQUARE.goal.y + 97, SQUARE.ground[0].y);
+  assert.equal(SQUARE.playerBodyInsetY, 64);
+  for (const level of [COUNTRYSIDE, FACTORY, BULLRING, HOME, SCHOOL]) {
+    assert.equal(level.playerBodyInsetY, undefined, `${level.id} keeps its default collider`);
+  }
 });
 
 test('home is a single-screen boss arena', () => {
@@ -75,10 +81,23 @@ test('home is a single-screen boss arena', () => {
   assert.equal(HOME.goal.y + 97, HOME.ground[0].y);
 });
 
-test('school follows the square and uses a teacher boss arena', () => {
-  assert.equal(LEVELS[1].id, 'school');
-  assert.equal(LEVELS[1].scene, 'SchoolScene');
-  assert.equal(getNextLevel('square').id, 'school');
+test('peacock follows the square and reuses its boss-arena scenery', () => {
+  assert.equal(LEVELS[1].id, 'peacock');
+  assert.equal(LEVELS[1].scene, 'PeacockScene');
+  assert.equal(getNextLevel('square').id, 'peacock');
+  assert.equal(getNextLevel('peacock').id, 'school');
+  assert.equal(PEACOCK.width, SQUARE.width);
+  assert.equal(PEACOCK.theme, SQUARE.theme);
+  assert.deepEqual(PEACOCK.ground, SQUARE.ground);
+  assert.deepEqual(PEACOCK.checkpoints, [PEACOCK.spawn]);
+  assert.deepEqual(PEACOCK.enemies.map(([type]) => type), ['peacockboss']);
+  assert.equal(PEACOCK.playerBodyInsetY, SQUARE.playerBodyInsetY);
+  assert.equal(PEACOCK.goal.y + 97, PEACOCK.ground[0].y);
+});
+
+test('school follows the peacock and uses a teacher boss arena', () => {
+  assert.equal(LEVELS[2].id, 'school');
+  assert.equal(LEVELS[2].scene, 'SchoolScene');
   assert.equal(getNextLevel('school').id, 'bullring');
   assert.equal(SCHOOL.width, HOME.width);
   assert.deepEqual(SCHOOL.checkpoints, [SCHOOL.spawn]);

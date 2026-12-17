@@ -24,11 +24,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.dead = false;
     this.runFrame = 0;
     this.nextRunFrameAt = 0;
+    this.bodyInsetY = Math.max(0, Math.min(P.standingHeight - 18, scene.levelData.playerBodyInsetY || 0));
+    this.standingBodyHeight = P.standingHeight - this.bodyInsetY;
+    this.crouchBodyHeight = Math.max(18, P.crouchHeight - this.bodyInsetY);
     this.visual = scene.add.image(x, y, 'claudia-idle').setOrigin(0.5, 1).setDepth(DEPTH.player);
     this.setPose('idle');
     this.body.setAllowGravity(true);
-    this.body.setSize(P.standingWidth, P.standingHeight, false).setOffset(0, 0);
+    this.body.setSize(P.standingWidth, this.standingBodyHeight, false).setOffset(0, this.bodyInsetY);
     this.body.reset(x, y);
+    // Offset the initial Arcade rectangle while keeping its feet at the spawn.
+    this.body.position.y += this.bodyInsetY;
+    this.body.prev.y += this.bodyInsetY;
+    this.body.prevFrame.y += this.bodyInsetY;
+    this.body.updateCenter();
     // Arcade synchronizes the anchor in POST_UPDATE; update artwork afterwards.
     const visualOffsetY = Number.isFinite(scene.levelData.playerVisualOffsetY)
       ? scene.levelData.playerVisualOffsetY
@@ -53,7 +61,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const body = this.body;
     const shift = body.height - height;
     body.setSize(P.standingWidth, height, false);
-    body.setOffset(0, P.standingHeight - height);
+    body.setOffset(0, this.bodyInsetY + this.standingBodyHeight - height);
     body.position.y += shift;
     body.prev.y += shift;
     body.prevFrame.y += shift;
@@ -112,7 +120,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   setCrouched(value) {
     if (this.crouched === value) return;
     this.crouched = value;
-    this.applyBodySize(value ? P.crouchHeight : P.standingHeight);
+    this.applyBodySize(value ? this.crouchBodyHeight : this.standingBodyHeight);
     this.setPose(value ? 'crouch' : 'idle');
   }
 
@@ -123,6 +131,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setPose('idle');
     // Recreate the body's transform at the feet-origin spawn point.
     this.body.reset(x, feet);
+    this.body.position.y += this.bodyInsetY;
+    this.body.prev.y += this.bodyInsetY;
+    this.body.prevFrame.y += this.bodyInsetY;
+    this.body.updateCenter();
     this.lastGroundedAt = -10000;
     this.bufferedJumpAt = -10000;
     this.hurtUntil = 0;
@@ -136,7 +148,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // Checking the entire standing rectangle can include the floor it touches.
     const left = this.body.x;
     const right = left + P.standingWidth;
-    const top = this.body.bottom - P.standingHeight;
+    const top = this.body.bottom - this.standingBodyHeight;
     const bottom = this.body.top;
     const candidates = this.scene.physics.overlapRect(
       left,
@@ -168,7 +180,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.shootReadyAt = time + P.shootCooldownMs;
     const direction = this.facing;
     const x = this.x + direction * 48;
-    const y = this.body.y + (this.crouched ? 26 : 51);
+    const y = this.body.y + Math.min(this.crouched ? 26 : 51, this.body.height / 2);
     const star = this.scene.playerProjectiles.get(x, y, 'player-star');
     if (!star) return;
     // Projectiles share a pool; explicitly restore the star after a dog was
@@ -234,7 +246,6 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(0, -350);
     this.body.setAllowGravity(false);
     this.body.checkCollision.none = true;
-    this.weapon.setVisible(false);
     this.scene.tweens.add({ targets: this.visual, angle: this.facing * -18, alpha: 0, duration: 600 });
     this.scene.time.delayedCall(650, () => this.scene.events.emit('player-defeated'));
   }

@@ -23,7 +23,7 @@ export class MenuScene extends Phaser.Scene {
     heroine.setScale(250 / heroine.height).setDepth(4);
     this.tweens.add({ targets: heroine, y: 451, angle: { from: -1.2, to: 1.2 }, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     panel(this, 105, 225, 500, 76, 0x17223b, 0.72);
-    const levelIcons = { countryside: '✦', square: '■', school: '★', bullring: '▲', home: '♥', factory: '⚙' };
+    const levelIcons = { countryside: '✦', square: '■', peacock: '❖', school: '★', bullring: '▲', home: '♥', factory: '⚙' };
     const levelsPerPage = 4;
     let page = 0;
     let cards = [];

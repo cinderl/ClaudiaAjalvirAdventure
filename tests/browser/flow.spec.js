@@ -112,6 +112,8 @@ test('shooting damages and defeats an enemy', async ({ page }) => {
 });
 
 test('game over offers an unlimited checkpoint retry with restored health', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   await start(page);
   await page.evaluate(() => {
     const s = game.scene.getScene('CountrysideScene');
@@ -131,6 +133,7 @@ test('game over offers an unlimited checkpoint retry with restored health', asyn
   await page.waitForFunction(() => game.scene.isActive('CountrysideScene'));
   await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').health)).toBe(5);
   expect(await page.evaluate(() => game.scene.getScene('CountrysideScene').player.x)).toBeGreaterThan(1900);
+  expect(errors).toEqual([]);
 });
 
 test('pause and resume requires a held direction to be pressed again', async ({ page }) => {
