@@ -14,6 +14,7 @@ const PROJECTILE_TEXTURE = `${TEXTURE_PREFIX}-projectile`;
 const STORK_PROJECTILE_TEXTURE = `${TEXTURE_PREFIX}-stork-drop`;
 const FLIP_FLOP_TEXTURE = `${TEXTURE_PREFIX}-flip-flop`;
 const BOOK_TEXTURE = `${TEXTURE_PREFIX}-book`;
+const EGG_TEXTURE = `${TEXTURE_PREFIX}-egg`;
 const SCENE_SHUTDOWN = 'shutdown';
 
 const ENEMY_CONFIG = Object.freeze({
@@ -39,6 +40,28 @@ const ENEMY_CONFIG = Object.freeze({
     projectileSpeed: 165, cooldown: 2700, initialCooldown: 1500, muzzleY: -8,
     immuneToShots: true, flying: true,
   }),
+  hunter: Object.freeze({
+    health: 3, speed: 0, score: 250, width: 112, height: 116,
+    bodyWidth: 60, bodyHeight: 98, frames: 8, animationMs: 125,
+    projectileSpeed: 175, cooldown: 1950, initialCooldown: 900, muzzleY: -58,
+    stationary: true,
+  }),
+  veal: Object.freeze({
+    health: 2, speed: 80, score: 150, width: 100, height: 84,
+    bodyWidth: 68, bodyHeight: 58, frames: 8, animationMs: 125,
+    projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
+  }),
+  seal: Object.freeze({
+    health: 2, speed: 92, score: 150, width: 100, height: 88,
+    bodyWidth: 68, bodyHeight: 58, frames: 8, animationMs: 120,
+    projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
+  }),
+  peacock: Object.freeze({
+    health: 3, speed: 0, score: 250, width: 112, height: 116,
+    bodyWidth: 66, bodyHeight: 100, frames: 4, animationMs: 175,
+    projectileSpeed: 190, cooldown: 2300, initialCooldown: 1300, muzzleY: -52,
+    stationary: true,
+  }),
   turret: Object.freeze({
     health: 3, speed: 0, score: 225, width: 72, height: 88,
     bodyWidth: 52, bodyHeight: 80, frames: 1, animationMs: 0,
@@ -60,7 +83,7 @@ const ENEMY_CONFIG = Object.freeze({
     health: 20, speed: 75, score: 5000, width: 100, height: 138,
     bodyWidth: 56, bodyHeight: 120, frames: 4, animationMs: 140,
     projectileSpeed: 260, cooldown: 1750, initialCooldown: 1500, muzzleY: -74,
-    jumpSpeed: 480,
+    jumpSpeed: 620,
   }),
   teacher: Object.freeze({
     health: 20, speed: 75, score: 5000, width: 100, height: 138,
@@ -239,6 +262,12 @@ function drawStorkDrop(graphics) {
   rect(graphics, WHITE, 7, 5, 3, 6, 0.8);
   rect(graphics, YELLOW, 10, 13, 3, 3);
   rect(graphics, 0xe9b878, 6, 15, 2, 2);
+}
+
+function drawEgg(graphics) {
+  poly(graphics, INK, [[9, 0], [14, 2], [17, 8], [18, 15], [15, 21], [9, 23], [3, 21], [0, 15], [1, 8], [4, 2]]);
+  poly(graphics, CREAM, [[9, 3], [13, 5], [15, 10], [15, 15], [13, 19], [9, 20], [5, 18], [3, 14], [4, 9], [6, 5]]);
+  rect(graphics, WHITE, 6, 6, 3, 5, 0.8);
 }
 
 function drawTurret(graphics) {
@@ -468,14 +497,20 @@ function ensureEnemyTextures(scene) {
   if (!scene.textures.exists(BOOK_TEXTURE)) {
     jobs.push({ type: 'book', key: BOOK_TEXTURE, width: 30, height: 22 });
   }
+  if (!scene.textures.exists(EGG_TEXTURE)) {
+    jobs.push({ type: 'egg', key: EGG_TEXTURE, width: 18, height: 24 });
+  }
   if (!jobs.length) return;
 
   const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
   try {
     for (const job of jobs) {
-      if (['bull', 'mum', 'teacher', 'stork'].includes(job.type)) {
+      if (['bull', 'mum', 'teacher', 'stork', 'hunter', 'veal', 'seal', 'peacock'].includes(job.type)) {
         const canvas = scene.textures.createCanvas(job.key, job.config.width, job.config.height);
-        const sourceKey = { bull: 'bull-running-sheet', mum: 'mum-running-sheet', teacher: 'teacher-running-sheet', stork: 'stork-flying-sheet' }[job.type];
+        const sourceKey = {
+          bull: 'bull-running-sheet', mum: 'mum-running-sheet', teacher: 'teacher-running-sheet', stork: 'stork-flying-sheet',
+          hunter: 'hunter-running-sheet', veal: 'veal-running-sheet', seal: 'seal-running-sheet', peacock: 'peacock-running-sheet',
+        }[job.type];
         const source = scene.textures.get(sourceKey).getSourceImage();
         canvas.getContext().drawImage(source, job.frame * job.config.width, 0, job.config.width, job.config.height, 0, 0, job.config.width, job.config.height);
         canvas.refresh();
@@ -490,6 +525,7 @@ function ensureEnemyTextures(scene) {
       else if (job.type === 'boss') drawBoss(graphics, job.frame);
       else if (job.type === 'flipFlop') drawFlipFlop(graphics);
       else if (job.type === 'book') drawBook(graphics);
+      else if (job.type === 'egg') drawEgg(graphics);
       else if (job.type === 'storkProjectile') drawStorkDrop(graphics);
       else drawProjectile(graphics);
 
@@ -558,6 +594,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this._jumpTime = finiteOption(options.initialJumpDelay, 1650, 0);
     this._longJumpPause = false;
     this._dodgeTime = 0;
+    this._isDodgingShot = false;
+    this._dodgePoseUntil = 0;
     this._deathTween = null;
     this.healthBar = null;
 
@@ -637,7 +675,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.clearTint();
     this._hitFlashTime = Math.max(0, this._hitFlashTime - dt);
 
-    if (this.enemyType === 'turret') this._updateTurret(dt);
+    if (this.enemyType === 'turret' || this.enemyType === 'hunter') this._updateTurret(dt);
+    else if (this.enemyType === 'peacock') this._updatePeacock(dt);
     else if (this.enemyType === 'mum' || this.enemyType === 'teacher') this._updateMum(dt);
     else if (this.isBoss) this._updateBoss(dt);
     else if (this.enemyType === 'bull') this._updateBull(dt);
@@ -817,6 +856,34 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  _updatePeacock(dt) {
+    this.setVelocityX(0);
+    const player = this.scene?.player;
+    const target = player && player.active !== false && !player.dead
+      && Number.isFinite(player.x) && Number.isFinite(player.y)
+      ? { x: player.x, y: player.body?.center?.y ?? player.y }
+      : null;
+    if (target && Math.abs(target.x - this.x) > 2) {
+      // The source sheet faces right. Flip whenever Claudia crosses sides so
+      // the peacock's beak and eyes keep tracking her.
+      this.setFacing(target.x < this.x ? -1 : 1);
+    }
+    this._animationTime += dt;
+    if (this._animationTime >= this.config.animationMs) {
+      this._animationTime %= this.config.animationMs;
+      this._animationFrame = (this._animationFrame + 1) % this._textureKeys.length;
+      this.setTexture(this._textureKeys[this._animationFrame]);
+      this.setFlipX(this.facing < 0);
+    }
+    this._attackTime -= dt;
+    if (this._attackTime > 0) return;
+    if (target && Math.hypot(target.x - this.x, target.y - this.y) <= this.shootRange) {
+      this._attackTime = this._throwEggAtPlayer(target) ? this.config.cooldown : 200;
+    } else {
+      this._attackTime = 200;
+    }
+  }
+
   _updateBoss(dt) {
     if (this._telegraphTime > 0) {
       this.setVelocityX(0);
@@ -895,7 +962,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       this.setVelocityX(0);
     }
     const grounded = isGrounded(this.body);
-    this._animateWalk(dt, grounded && Math.abs(this.body.velocity.x) > 1);
+    if (!this._isDodgingShot) this._animateWalk(dt, grounded && Math.abs(this.body.velocity.x) > 1);
 
     // React to shots travelling towards Mum, but leave a cooldown so she can
     // be hit between jumps and cannot dodge indefinitely in mid-air.
@@ -905,9 +972,27 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       return Math.abs(dx) < 230 && dx * shot.body.velocity.x > 0
         && shot.y > this.body.top - 15 && shot.y < this.body.bottom;
     });
+    let startedDodge = false;
     if (incoming && grounded && this._dodgeTime <= 0) {
+      this.setFacing(target.x < this.x ? -1 : 1);
       this.setVelocityY(-this.config.jumpSpeed);
       this._dodgeTime = 2000;
+      this._isDodgingShot = true;
+      startedDodge = true;
+      this._dodgePoseUntil = this.scene.time.now + 620;
+      if (this.enemyType === 'mum' && this.scene.textures.exists('mum-jump')) this.setTexture('mum-jump');
+    }
+    if (this.enemyType === 'mum') {
+      if (this._isDodgingShot && grounded && !startedDodge) {
+        this._isDodgingShot = false;
+        this._dodgePoseUntil = 0;
+        this._animationTime = 0;
+        this.setTexture(this._textureKeys[this._animationFrame]);
+      } else if (this._isDodgingShot && this.scene.time.now > this._dodgePoseUntil) {
+        this._isDodgingShot = false;
+        this._animationTime = 0;
+      }
+      if (this._isDodgingShot) this.setTexture('mum-jump');
     }
     if (this._attackTime <= 0 && target && target.distance <= this.shootRange) {
       this._attackTime = this._shootAtPlayer(target) ? this.config.cooldown : 200;
@@ -961,6 +1046,35 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.setVelocity(velocityX, this.config.projectileSpeed);
     projectile.spawnedAt = this.scene.time.now;
     projectile.isStorkDrop = true;
+    projectile.isEgg = true;
+    projectile.isFlipFlop = false;
+    projectile.isBook = false;
+    this.scene?.audio?.play?.('enemyShoot');
+    return true;
+  }
+
+  _throwEggAtPlayer(target) {
+    const projectiles = this.scene?.enemyProjectiles;
+    if (!target || !projectiles || typeof projectiles.get !== 'function') return false;
+    const startX = this.x + this.facing * 38;
+    const startY = this.y + this.config.muzzleY;
+    const projectile = projectiles.get(startX, startY, EGG_TEXTURE);
+    if (!projectile) return false;
+
+    projectile.setTexture(EGG_TEXTURE).setActive(true).setVisible(true)
+      .setPosition(startX, startY).setAlpha(1).setScale(1).setRotation(0).clearTint().setDepth(DEPTH.projectile);
+    projectile.enableBody(true, startX, startY, true, true);
+    projectile.body.setAllowGravity(false).setSize(14, 19).setOffset(2, 2).reset(startX, startY);
+    let dx = target.x - startX;
+    let dy = target.y - startY;
+    const distance = Math.hypot(dx, dy) || 1;
+    dx /= distance;
+    dy /= distance;
+    projectile.setVelocity(dx * this.config.projectileSpeed, dy * this.config.projectileSpeed);
+    projectile.setRotation(Math.atan2(dy, dx));
+    projectile.spawnedAt = this.scene.time.now;
+    projectile.isEgg = true;
+    projectile.isStorkDrop = false;
     projectile.isFlipFlop = false;
     projectile.isBook = false;
     this.scene?.audio?.play?.('enemyShoot');
@@ -1008,6 +1122,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.setRotation(Math.atan2(dy, dx));
     projectile.spawnedAt = this.scene.time.now;
     projectile.isStorkDrop = false;
+    projectile.isEgg = false;
     projectile.isFlipFlop = this.enemyType === 'mum';
     projectile.isBook = this.enemyType === 'teacher';
     // Lifespan/off-screen cleanup intentionally belongs to BaseLevel's group.
@@ -1157,6 +1272,10 @@ const ENEMY_CLASSES = Object.freeze({
   beetle: BeetleEnemy,
   bull: BullEnemy,
   stork: StorkEnemy,
+  hunter: class HunterEnemy extends Enemy { constructor(scene, x, y, options = {}) { super(scene, 'hunter', x, y, options); } },
+  veal: class VealEnemy extends Enemy { constructor(scene, x, y, options = {}) { super(scene, 'veal', x, y, options); } },
+  seal: class SealEnemy extends Enemy { constructor(scene, x, y, options = {}) { super(scene, 'seal', x, y, options); } },
+  peacock: class PeacockEnemy extends Enemy { constructor(scene, x, y, options = {}) { super(scene, 'peacock', x, y, options); } },
   turret: TurretEnemy,
   brute: BruteEnemy,
   boss: BossEnemy,
@@ -1169,7 +1288,7 @@ export function createEnemy(scene, type, x, y, options = {}) {
   const normalizedType = typeof type === 'string' ? type.toLowerCase() : type;
   const EnemyClass = ENEMY_CLASSES[normalizedType];
   if (!EnemyClass) {
-    throw new RangeError(`Unknown enemy type "${type}". Expected sprout, beetle, bull, stork, turret, brute, boss, mum, or teacher.`);
+    throw new RangeError(`Unknown enemy type "${type}". Expected sprout, beetle, bull, stork, hunter, veal, seal, peacock, turret, brute, boss, mum, or teacher.`);
   }
   return new EnemyClass(scene, x, y, options);
 }

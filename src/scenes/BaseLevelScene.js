@@ -145,9 +145,15 @@ export class BaseLevelScene extends Phaser.Scene {
   }
 
   addBlock(definition, moving = false, oneWay = false) {
-    const texture = definition.kind === 'barrier' ? 'bullring-barrier' : `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
+    const countryside = this.levelData.theme === 'countryside';
+    const texture = definition.kind === 'barrier' ? 'bullring-barrier'
+      : countryside && definition.kind !== 'low' ? `countryside-${definition.y < 440 ? 'platform' : 'ground'}-art`
+        : `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
     const block = this.add.tileSprite(definition.x, definition.y, definition.width, definition.height, texture)
       .setOrigin(0, 0).setDepth(DEPTH.platform);
+    if (countryside && definition.kind !== 'low') {
+      block.setTileScale(definition.y < 440 ? 0.36 : 0.62, definition.y < 440 ? 0.4 : 0.6);
+    }
     // Supplied panoramas already include the arena floor; retain its physics
     // body without painting over the artwork.
     if (['bullring', 'square', 'home', 'school'].includes(this.levelData.theme) && definition.y >= 440) block.setAlpha(0);
@@ -311,8 +317,8 @@ export class BaseLevelScene extends Phaser.Scene {
       this.player.takeDamage(1, shot.x);
     });
     this.physics.add.overlap(this.playerProjectiles, this.enemyProjectiles, (playerShot, enemyShot) => {
-      const storkEggInSquare = this.level.id === 'square' && enemyShot.isStorkDrop;
-      if (!playerShot.active || !enemyShot.active || !(enemyShot.isFlipFlop || enemyShot.isBook || storkEggInSquare)) return;
+      const interceptableSpecialShot = enemyShot.isFlipFlop || enemyShot.isBook || enemyShot.isEgg;
+      if (!playerShot.active || !enemyShot.active || !interceptableSpecialShot) return;
       const x = (playerShot.x + enemyShot.x) / 2;
       const y = (playerShot.y + enemyShot.y) / 2;
       recycleProjectile(playerShot);
@@ -564,5 +570,7 @@ export function recycleProjectile(shot) {
   if (!shot?.active) return;
   shot.setActive(false).setVisible(false).setVelocity(0, 0);
   shot.isDogAttack = false;
+  shot.isEgg = false;
+  shot.isStorkDrop = false;
   if (shot.body) shot.body.enable = false;
 }

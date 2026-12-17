@@ -989,56 +989,11 @@ function worldImage(scene, state, key, x, y, depth, scale = 1) {
 }
 
 function buildCountryside(scene, state, worldWidth) {
-  const random = randomSource(202603 + Math.floor(worldWidth));
-  fixedImage(scene, state, 'claudia.env.country.sky', 0, 0, DEPTH.backdrop - 20);
-  tiledLayer(scene, state, 'claudia.env.country.clouds-far', 25, 150, 0.035, DEPTH.backdrop - 15, 0.0025);
-  tiledLayer(scene, state, 'claudia.env.country.clouds-near', 78, 170, 0.075, DEPTH.backdrop - 12, 0.005);
-  tiledLayer(scene, state, 'claudia.env.country.hills-far', 174, 240, 0.12, DEPTH.backdrop - 8);
-  tiledLayer(scene, state, 'claudia.env.country.hills-near', 225, 220, 0.24, DEPTH.backdrop - 3);
-  tiledLayer(scene, state, 'claudia.env.country.village', 225, 220, 0.43, DEPTH.backdrop + 20);
-  tiledLayer(scene, state, 'claudia.env.country.trees', 265, 180, 0.66, DEPTH.scenery - 15);
-  tiledLayer(scene, state, 'claudia.env.country.fences', 335, 110, 0.88, DEPTH.scenery);
-  tiledLayer(scene, state, 'claudia.env.country.ground', GROUND_Y, GAME_HEIGHT - GROUND_Y, 1, DEPTH.decoration - 7);
-
-  const turbineCount = Math.ceil(worldWidth / 1250) + 1;
-  for (let index = 0; index < turbineCount; index += 1) {
-    const worldX = 390 + index * 1270 + random() * 240;
-    const scale = 0.72 + random() * 0.17;
-    const baseY = 369 + Math.round(random() * 10);
-    const tower = scene.add.image(worldX, baseY, 'claudia.env.country.turbine-tower')
-      .setOrigin(0.5, 1)
-      .setScale(scale)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.backdrop - 5);
-    const rotor = scene.add.image(worldX, baseY - 166 * scale, 'claudia.env.country.turbine-rotor')
-      .setScale(scale)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.backdrop - 4);
-    state.objects.push(tower, rotor);
-    state.turbines.push({
-      tower,
-      rotor,
-      worldX,
-      baseY,
-      scale,
-      parallax: 0.18,
-      phase: random() * Math.PI * 2,
-      speed: 0.00022 + random() * 0.00016,
-    });
-  }
-
-  for (let x = 690; x < worldWidth + 300; x += 930 + random() * 420) {
-    worldImage(scene, state, 'claudia.env.country.foreground-tree', x, GROUND_Y + 3, DEPTH.decoration - 3, 0.72 + random() * 0.2);
-  }
-  let detailIndex = 0;
-  for (let x = 210; x < worldWidth + 150; x += 235 + random() * 180) {
-    const key = detailIndex % 3 === 1 ? 'claudia.env.country.bush' : 'claudia.env.country.flowers';
-    worldImage(scene, state, key, x, GROUND_Y + 4, DEPTH.decoration - 2, 0.72 + random() * 0.32);
-    detailIndex += 1;
-  }
-  for (let x = 1420; x < worldWidth; x += 1750 + random() * 500) {
-    worldImage(scene, state, 'claudia.env.country.hay', x, GROUND_Y + 3, DEPTH.decoration - 3, 0.78 + random() * 0.15);
-  }
+  const panorama = scene.add.tileSprite(0, 0, GAME_WIDTH, GAME_HEIGHT, 'countryside-background')
+    .setOrigin(0).setScrollFactor(0).setDepth(DEPTH.backdrop - 20)
+    .setTileScale(0.68, 0.68);
+  state.objects.push(panorama);
+  state.layers.push({ tile: panorama, parallax: 0.11, drift: 0 });
 }
 
 function buildFactory(scene, state, worldWidth) {

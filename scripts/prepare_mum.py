@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract Mum's running poses into a transparent, feet-aligned sprite sheet."""
+"""Extract Mum's running and jumping poses into transparent frames."""
 from pathlib import Path
 
 from PIL import Image
@@ -10,9 +10,11 @@ from prepare_bull import largest_component
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'img' / 'Mum.jpg'
 OUT = ROOT / 'src/generated/mum-running.png'
+JUMP_OUT = ROOT / 'src/generated/mum-jump.png'
 SHEET_SIZE = (1824, 1376)
 FRAME_WIDTH = 100
 FRAME_HEIGHT = 138
+JUMP_BOUNDS = (780, 1070, 1025, 1376)
 
 # The shadow below each pose is excluded. Rectangles fall in the black gaps.
 BOUNDS = ((450, 700), (775, 1020), (1090, 1335), (1400, 1655))
@@ -31,6 +33,13 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     output.save(OUT, optimize=True)
     print(f'Wrote {OUT.relative_to(ROOT)}')
+
+    jump = remove_black_matte(sheet.crop(JUMP_BOUNDS))
+    jump.thumbnail((FRAME_WIDTH, FRAME_HEIGHT), Image.Resampling.LANCZOS)
+    jump_frame = Image.new('RGBA', (FRAME_WIDTH, FRAME_HEIGHT))
+    jump_frame.alpha_composite(jump, ((FRAME_WIDTH - jump.width) // 2, FRAME_HEIGHT - jump.height))
+    jump_frame.save(JUMP_OUT, optimize=True)
+    print(f'Wrote {JUMP_OUT.relative_to(ROOT)}')
 
 
 if __name__ == '__main__':

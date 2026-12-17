@@ -8,9 +8,17 @@ import storkFlying from '../generated/stork-flying.png';
 import bullringBackground from '../../img/bullring-background.jpg';
 import homeBackground from '../../img/Home.jpg';
 import mumRunning from '../generated/mum-running.png';
+import mumJump from '../generated/mum-jump.png';
 import schoolBackground from '../../img/School.jpg';
 import teacherRunning from '../generated/teacher-running.png';
 import dogRunning from '../generated/dog-running.png';
+import countrysideBackground from '../generated/countryside-background.jpg';
+import countrysideGround from '../generated/countryside-ground.png';
+import countrysidePlatform from '../generated/countryside-platform.png';
+import hunterRunning from '../generated/hunter-running.png';
+import vealRunning from '../generated/veal-running.png';
+import sealRunning from '../generated/seal-running.png';
+import peacockRunning from '../generated/peacock-running.png';
 
 /** Loads only embedded data URIs; Phaser itself is the sole network dependency. */
 export class BootScene extends Phaser.Scene {
@@ -25,9 +33,17 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bullring-background', bullringBackground);
     this.load.image('home-background', homeBackground);
     this.load.image('mum-running-sheet', mumRunning);
+    this.load.image('mum-jump', mumJump);
     this.load.image('school-background', schoolBackground);
     this.load.image('teacher-running-sheet', teacherRunning);
     this.load.spritesheet('dog-running-sheet', dogRunning, { frameWidth: 128, frameHeight: 86 });
+    this.load.image('countryside-background', countrysideBackground);
+    this.load.image('countryside-ground-art', countrysideGround);
+    this.load.image('countryside-platform-art', countrysidePlatform);
+    this.load.image('hunter-running-sheet', hunterRunning);
+    this.load.image('veal-running-sheet', vealRunning);
+    this.load.image('seal-running-sheet', sealRunning);
+    this.load.image('peacock-running-sheet', peacockRunning);
   }
 
   create() {

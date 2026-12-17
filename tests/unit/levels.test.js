@@ -43,6 +43,12 @@ test('factory has a boss and conveyor belts', () => {
   assert.ok(FACTORY.conveyors.length >= 2);
 });
 
+test('countryside uses the supplied wildlife and periodic-bird enemy roster', () => {
+  assert.deepEqual([...new Set(COUNTRYSIDE.enemies.map(([type]) => type))].sort(), ['hunter', 'peacock', 'seal', 'veal']);
+  assert.ok(COUNTRYSIDE.enemies.some(([type]) => type === 'hunter'));
+  assert.ok(COUNTRYSIDE.enemies.some(([type]) => type === 'peacock'));
+});
+
 test('square is a one-minute, single-screen stork survival arena', () => {
   assert.ok(LEVELS.some((entry) => entry.id === SQUARE.id && entry.scene === 'SquareScene'));
   assert.equal(SQUARE.survivalDurationMs, 60000);

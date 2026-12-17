@@ -20,12 +20,13 @@ test('the home arena uses the supplied background and Mum sprite sheet', async (
       sheetSize: [sheet.width, sheet.height],
       frameCount: scene.boss._textureKeys.length,
       frameSize: [firstFrame.width, firstFrame.height],
+      jumpFrameSize: [scene.textures.get('mum-jump').getSourceImage().width, scene.textures.get('mum-jump').getSourceImage().height],
       transparentCorner: pixel[3],
     };
   });
   expect(art).toEqual({
     background: [960, 540], sheetSize: [400, 138], frameCount: 4,
-    frameSize: [100, 138], transparentCorner: 0,
+    frameSize: [100, 138], jumpFrameSize: [100, 138], transparentCorner: 0,
   });
 });
 
@@ -69,11 +70,20 @@ test('Mum dodges shots and throws damaging flip-flops', async ({ page }) => {
   const shot = await page.evaluate(() => {
     const scene = game.scene.getScene('HomeScene');
     const projectile = scene.enemyProjectiles.getChildren().find((item) => item.active && item.isFlipFlop);
-    return { jumping: scene.boss.body.velocity.y < 0, projectile: projectile?.texture.key, vx: projectile?.body.velocity.x };
+    return {
+      jumping: scene.boss.body.velocity.y < 0,
+      facingClaudia: scene.boss.facing === -1,
+      jumpSpeed: scene.boss.config.jumpSpeed,
+      projectile: projectile?.texture.key,
+      vx: projectile?.body.velocity.x,
+    };
   });
   expect(shot.jumping).toBe(true);
+  expect(shot.facingClaudia).toBe(true);
+  expect(shot.jumpSpeed).toBe(620);
   expect(shot.projectile).toBe('claudia-ajalvir-enemy-flip-flop');
   expect(shot.vx).toBeLessThan(0);
+  expect(await page.evaluate(() => game.scene.getScene('HomeScene').boss.texture.key)).toBe('mum-jump');
   expect(errors).toEqual([]);
 });
 

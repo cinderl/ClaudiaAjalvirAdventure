@@ -3,12 +3,14 @@ import { AudioManager } from './audio/AudioManager.js';
 import { saveStore } from './core/storage.js';
 import { runState } from './core/services.js';
 import { installTouchControls } from './input/touchControls.js';
+import { suppressBrowserMenus } from './input/preventBrowserMenus.js';
 import { BootScene } from './scenes/BootScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { CountrysideScene, FactoryScene, BullringScene, SquareScene, HomeScene, SchoolScene } from './scenes/LevelScenes.js';
 import { GameOverScene, LevelCompleteScene, PauseScene } from './scenes/OverlayScenes.js';
 import { prepareInstalledOrientation, toggleFullscreen } from './ui/widgets.js';
 
+suppressBrowserMenus();
 const audio = new AudioManager(saveStore);
 const save = saveStore.load();
 audio.muted = save.muted;

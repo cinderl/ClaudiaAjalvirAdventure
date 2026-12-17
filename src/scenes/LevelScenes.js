@@ -5,6 +5,30 @@ import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, HOME, SCHOOL } from '../levels/
 // Separate concrete scenes satisfy independent lifecycle and level identity.
 export class CountrysideScene extends BaseLevelScene {
   constructor() { super('CountrysideScene', COUNTRYSIDE); }
+
+  create() {
+    super.create();
+    this.time.addEvent({ delay: 24000, startAt: 11000, loop: true, callback: this.spawnCountrysideStorkWave, callbackScope: this });
+  }
+
+  spawnCountrysideStorkWave() {
+    this.spawnCountrysideStork();
+    this.time.delayedCall(1600, this.spawnCountrysideStork, [], this);
+    this.time.delayedCall(3200, this.spawnCountrysideStork, [], this);
+  }
+
+  spawnCountrysideStork() {
+    if (this.finished || !this.player?.active || this.player.dead) return;
+    const direction = this.player.x > this.levelData.width - 420 ? -1 : 1;
+    const x = Phaser.Math.Clamp(this.player.x - direction * 340, 90, this.levelData.width - 90);
+    const stork = createEnemy(this, 'stork', x, 175, {
+      facing: direction, speed: 118, initialShotDelay: 850, flyBy: true,
+    });
+    stork.isSolid = false;
+    this.enemies.add(stork);
+    stork.body.setAllowGravity(false);
+    this.time.delayedCall(7000, () => { if (stork.active) stork.destroy(); });
+  }
 }
 
 export class FactoryScene extends BaseLevelScene {
