@@ -1,5 +1,7 @@
 # Claudia's Ajalvir Adventure
 
+![Claudia's Ajalvir Adventure poster](img/poster.png)
+
 An original, friendly side-scrolling arcade platformer built with Phaser 3. Explore the countryside, bullring, secret factory and village square as Claudia, collect stars, and take on colourful original enemies. All levels are available immediately; checkpoints and unlimited retries keep the adventure approachable.
 
 ## Play
