@@ -38,12 +38,18 @@ class ReplacementArtTests(unittest.TestCase):
         sheet = Image.open(mum.SOURCE).convert('RGBA')
         self.assertEqual(sheet.size, mum.SHEET_SIZE)
         for left, right in mum.BOUNDS:
-            frame = mum.largest_component(art.remove_black_matte(sheet.crop((left, 440, right, 635))))
+            frame = mum.keep_pose_components(mum.remove_palette_background(sheet.crop((left, 440, right, 635))))
             self.assertGreater(frame.width, 100)
-            self.assertGreater(frame.height, 90)
-        jump = mum.largest_component(art.remove_black_matte(sheet.crop(mum.JUMP_BOUNDS)))
+            self.assertGreater(frame.height, 145, 'running frame must retain legs below the torso')
+        jump = mum.keep_pose_components(mum.remove_palette_background(sheet.crop(mum.JUMP_BOUNDS)))
         self.assertGreater(jump.width, 100)
-        self.assertGreater(jump.height, 140)
+        self.assertGreater(jump.height, 180, 'jump frame must retain the separated legs and shoes')
+        # All four running poses have multiple substantive connected pieces
+        # after matte removal; do not collapse them to the torso alone.
+        for left, right in mum.BOUNDS:
+            raw = mum.remove_palette_background(sheet.crop((left, 440, right, 635)))
+            kept = mum.keep_pose_components(raw)
+            self.assertGreater(kept.height, raw.height - 10)
 
     def test_teacher_and_stork_green_screen_is_removed(self):
         sheet = Image.open(teacher.SOURCE).convert('RGBA')
