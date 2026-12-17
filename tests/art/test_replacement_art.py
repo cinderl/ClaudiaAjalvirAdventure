@@ -3,6 +3,7 @@ import importlib.util
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -21,6 +22,7 @@ art = load_script('prepare_art')
 mum = load_script('prepare_mum')
 teacher = load_script('prepare_teacher')
 stork = load_script('prepare_stork')
+countryside = load_script('prepare_countryside')
 
 
 class ReplacementArtTests(unittest.TestCase):
@@ -66,6 +68,43 @@ class ReplacementArtTests(unittest.TestCase):
             frame = art.remove_green_matte(birds.crop(bounds))
             self.assertLess(frame.getchannel('A').getextrema()[0], 255)
             self.assertGreater(frame.getchannel('A').getextrema()[1], 0)
+
+    def test_hunter_png_green_screen_is_removed_from_all_running_frames(self):
+        sheet = Image.open(ROOT / 'img' / 'Hunter.png').convert('RGBA')
+        self.assertEqual(sheet.size, (2288, 1088))
+        bounds = [(index * 286, 310, (index + 1) * 286, 760) for index in range(8)]
+        generated = countryside.extract_frame_sheet(
+            'Hunter.png', bounds, (112, 116), matte_remover=countryside.remove_hunter_green_matte,
+        )
+        self.assertEqual(generated.size, (112 * 8, 116))
+        for index, rect in enumerate(bounds):
+            with self.subTest(frame=rect[0] // 286 + 1):
+                source_frame = countryside.largest_component(countryside.remove_hunter_green_matte(sheet.crop(rect)))
+                self.assertGreater(source_frame.width, 120)
+                self.assertGreater(source_frame.height, 170)
+                self.assertLess(source_frame.getchannel('A').getextrema()[0], 255)
+                self.assertGreater(source_frame.getchannel('A').getextrema()[1], 0)
+                pixels = generated.crop((index * 112, 0, (index + 1) * 112, 116)).getdata()
+                self.assertTrue(any(alpha > 0 for _, _, _, alpha in pixels))
+                self.assertFalse(any(alpha > 0 and green > 240 and red < 20 and blue < 20
+                                     for red, green, blue, alpha in pixels))
+
+    def test_hunter_pipeline_uses_green_matte_removal(self):
+        with patch.object(countryside, 'GENERATED', ROOT / 'src/generated'):
+            countryside.frame_sheet(
+                'Hunter.png', 'hunter-running.png',
+                [(index * 286, 310, (index + 1) * 286, 760) for index in range(8)],
+                (112, 116), matte_remover=countryside.remove_hunter_green_matte,
+            )
+        generated = Image.open(ROOT / 'src/generated/hunter-running.png').convert('RGBA')
+        self.assertEqual(generated.size, (112 * 8, 116))
+        for index in range(8):
+            with self.subTest(frame=index + 1):
+                frame = generated.crop((index * 112, 0, (index + 1) * 112, 116))
+                pixels = frame.getdata()
+                self.assertTrue(any(alpha > 0 for _, _, _, alpha in pixels))
+                self.assertFalse(any(alpha > 0 and green > 240 and red < 20 and blue < 20
+                                     for red, green, blue, alpha in pixels))
 
 
 if __name__ == '__main__':

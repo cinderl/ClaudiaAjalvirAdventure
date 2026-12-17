@@ -33,3 +33,7 @@ Mum throws aimed flip-flops and jumps over incoming shots, with a short cooldown
 ## School showdown
 
 School follows Peacock Showdown and uses the same boss rules as home: the teacher follows Claudia, dodges shots and takes 20 hits to defeat. He throws books, which can hurt Claudia or be intercepted by her shots; touching him does not cause damage. `img/School.jpg` is the background, and `scripts/prepare_teacher.py` extracts his running frames from `img/Teacher.jpg` during the build.
+
+## Patio
+
+Patio follows the countryside and precedes the factory. Cross a scrolling garden with real pits, checkpoints and platforms made from `img/HomePatioPlatforms.png`, against the `img/HomePatio.png` backdrop. Dogs patrol, Mum throws flip-flops, peacocks throw eggs, and a stork drops eggs. Dad guards the exit and must be defeated; his thrown mugs can be intercepted. `scripts/prepare_patio.py` extracts the platforms, extends the backdrop with reflected sides for seamless parallax, and removes the green screen from `img/Dad.png` during the build. If the level width, panorama scale, or parallax changes, ensure the panorama still covers the camera's full travel.

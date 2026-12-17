@@ -4,7 +4,7 @@ import { LEVELS } from '../../src/levels/registry.js';
 
 const MENU_SCENE = 'MenuScene';
 const COUNTRYSIDE_SCENE = 'CountrysideScene';
-const PLAY_POINT = Object.freeze({ x: 480, y: 395 });
+const FIRST_LEVEL_POINT = Object.freeze({ x: 170, y: 215 });
 
 // window.game is inspected read-only. All state transitions are driven through
 // the canvas, keyboard, or real Chromium touch input; tests never call scene
@@ -76,31 +76,12 @@ function labelForLevel(labels, level) {
   });
 }
 
-function isPlayLabel(label) {
-  if (!/\b(?:PLAY|ADVENTURE)\b/i.test(label.text)) return false;
-
-  const centerX = label.x + label.width / 2;
-  const centerY = label.y + label.height / 2;
-  const containsPlayPoint = label.x <= PLAY_POINT.x
-    && label.x + label.width >= PLAY_POINT.x
-    && label.y <= PLAY_POINT.y
-    && label.y + label.height >= PLAY_POINT.y;
-
-  // Restrict ADVENTURE to the button area so the game title alone cannot
-  // satisfy this assertion.
-  return containsPlayPoint
-    || (Math.abs(centerX - PLAY_POINT.x) <= 180 && Math.abs(centerY - PLAY_POINT.y) <= 80);
-}
-
 async function openMenu(page, path = '/') {
   await page.goto(path);
   await expect(page).toHaveTitle(/Claudia/i);
   await expect(page.locator('canvas').first()).toBeVisible();
   await waitForScene(page, MENU_SCENE);
-  await expect.poll(async () => {
-    const labels = await visibleLabels(page, MENU_SCENE);
-    return labels.some(isPlayLabel);
-  }).toBe(true);
+  await expect.poll(async () => labelForLevel(await visibleLabels(page, MENU_SCENE), LEVELS[0])).toBeTruthy();
 }
 
 async function clickCanvasPoint(page, point) {
@@ -117,10 +98,6 @@ async function clickCanvasPoint(page, point) {
 }
 
 async function clickLevelChoice(page, level) {
-  for (let pageIndex = 0; pageIndex < Math.ceil(LEVELS.length / 4); pageIndex += 1) {
-    if (labelForLevel(await visibleLabels(page, MENU_SCENE), level)) break;
-    await clickCanvasPoint(page, { x: 584, y: 263 });
-  }
   await expect.poll(async () => {
     const labels = await visibleLabels(page, MENU_SCENE);
     return Boolean(labelForLevel(labels, level));
@@ -306,31 +283,33 @@ test('F toggles fullscreen on and off', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 });
 
-test('starting Play requests fullscreen', async ({ page }) => {
+test('selecting a level requests fullscreen', async ({ page }) => {
   await openMenu(page);
-  await clickCanvasPoint(page, PLAY_POINT);
+  await clickCanvasPoint(page, FIRST_LEVEL_POINT);
   await waitForScene(page, 'SquareScene');
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
 });
 
-test('main menu shows a Play control and all registered level choices', async ({ page }) => {
+test('main menu shows all registered level choices without a separate Play control', async ({ page }) => {
   await openMenu(page);
 
-  let labels = await visibleLabels(page, MENU_SCENE);
-  expect(labels.some(isPlayLabel)).toBe(true);
-  const allLabels = [...labels];
-  for (const level of LEVELS.slice(0, 4)) {
-    expect(labelForLevel(labels, level), `First row missing ${level.name}`).toBeTruthy();
-  }
-  for (let pageIndex = 1; pageIndex < Math.ceil(LEVELS.length / 4); pageIndex += 1) {
-    await clickCanvasPoint(page, { x: 584, y: 263 });
-    labels = await visibleLabels(page, MENU_SCENE);
-    allLabels.push(...labels);
-  }
+  const labels = await visibleLabels(page, MENU_SCENE);
   for (const level of LEVELS) {
-    expect(labelForLevel(allLabels, level), `Missing menu choice for ${level.name}`).toBeTruthy();
+    expect(labelForLevel(labels, level), `Missing menu choice for ${level.name}`).toBeTruthy();
   }
-  expect(allLabels.some((label) => /\bLOCKED\b|🔒/i.test(label.text))).toBe(false);
+  expect(labels.some((label) => /\b(?:PLAY|CONTINUE)\b/i.test(label.text))).toBe(false);
+  const portraits = await page.evaluate(() => window.game.scene.getScene('MenuScene').children.list
+    .flatMap((card) => card.type === 'Container' ? card.list : [])
+    .filter((child) => child.type === 'Image' && child.texture.key !== 'claudia-ajalvir-enemy-menu-bull')
+    .length);
+  expect(portraits).toBeGreaterThanOrEqual(9);
+  const heroine = await page.evaluate(() => {
+    const image = window.game.scene.getScene('MenuScene').children.list.find((child) => child.texture?.key === 'claudia-wave');
+    return image ? { x: image.x, visible: image.visible, width: image.displayWidth } : null;
+  });
+  expect(heroine).toMatchObject({ x: 790, visible: true });
+  expect(heroine.width).toBeGreaterThan(180);
+  expect(labels.some((label) => /\bLOCKED\b|🔒/i.test(label.text))).toBe(false);
 });
 
 for (const level of LEVELS) {
@@ -338,18 +317,13 @@ for (const level of LEVELS) {
     await openMenu(page);
     await clickLevelChoice(page, level);
 
-    // Supporting both common menu flows: a choice can start immediately, or
-    // it can select a level which the central Play button then starts.
-    if (!(await isSceneActive(page, level.scene))) {
-      await clickCanvasPoint(page, PLAY_POINT);
-    }
     await waitForScene(page, level.scene);
   });
 }
 
-test('central Play starts the Square and ArrowRight moves the player', async ({ page }) => {
+test('selecting Square starts it and ArrowRight moves the player', async ({ page }) => {
   await openMenu(page);
-  await clickCanvasPoint(page, PLAY_POINT);
+  await clickLevelChoice(page, LEVELS[0]);
   await waitForScene(page, 'SquareScene');
   await waitForPlayer(page, 'SquareScene');
 

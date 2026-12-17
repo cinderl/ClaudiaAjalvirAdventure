@@ -69,9 +69,11 @@ export class LevelCompleteScene extends OverlayScene {
     text(this, 525, 263, `${'♥'.repeat(this.health)}  HEALTH BONUS`, 17, { color: '#ff91a6' });
     if (next) {
       button(this, 500, 326, `NEXT · ${next.shortName.toUpperCase()}`, () => {
-        this.registry.get('store').selectLevel(next.id);
+        const store = this.registry.get('store');
+        const saved = store.snapshot();
+        store.patch({ lastLevel: next.id, checkpoints: { ...saved.checkpoints, [next.id]: 0 } });
         this.stopLevel();
-        this.scene.start(next.scene, { levelId: next.id });
+        this.scene.start(next.scene, { levelId: next.id, restart: true });
       }, { width: 340, color: 0x4385be, fontSize: 19 });
     } else {
       text(this, 520, 316, 'Thank you for playing!', 20, { color: '#fff5d6' });

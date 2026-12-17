@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, PEACOCK, HOME, SCHOOL } from '../../src/levels/definitions.js';
+import { COUNTRYSIDE, FACTORY, BULLRING, SQUARE, PEACOCK, HOME, SCHOOL, PATIO } from '../../src/levels/definitions.js';
 import { LEVELS, getNextLevel } from '../../src/levels/registry.js';
 import { PLAYER_PHYSICS } from '../../src/core/constants.js';
 
@@ -43,6 +43,32 @@ test('factory has a boss and conveyor belts', () => {
   assert.ok(FACTORY.conveyors.length >= 2);
 });
 
+test('patio is a scrolling route with all five encounters and Dad guarding the exit', () => {
+  assert.equal(LEVELS[6].id, 'patio');
+  assert.equal(LEVELS[6].scene, 'PatioScene');
+  assert.equal(getNextLevel('patio').id, 'factory');
+  assert.ok(PATIO.width > 4000);
+  assert.ok(PATIO.platforms.length >= 8);
+  assert.deepEqual(PATIO.checkpoints[0], PATIO.spawn);
+  assert.deepEqual([...new Set(PATIO.enemies.map(([type]) => type))].sort(), ['dad', 'dog', 'mum', 'peacock', 'stork']);
+  assert.equal(PATIO.enemies.find(([type]) => type === 'mum')[3].isBoss, false);
+  const dad = PATIO.enemies.find(([type]) => type === 'dad');
+  assert.ok(dad[1] > PATIO.checkpoints.at(-1).x && dad[1] < PATIO.goal.x);
+  for (const point of PATIO.checkpoints) {
+    assert.ok(PATIO.ground.some((ground) => point.x > ground.x && point.x < ground.x + ground.width));
+  }
+  assert.ok(PATIO.checkpoints.every((point, index, points) => index === 0 || point.x > points[index - 1].x));
+  for (let index = 1; index < PATIO.ground.length; index += 1) {
+    const left = PATIO.ground[index - 1];
+    const right = PATIO.ground[index];
+    assert.ok(right.x > left.x + left.width, 'ground segments leave real gaps');
+    assert.ok(PATIO.platforms.some((platform) => platform.x < right.x && platform.x + platform.width > left.x + left.width), 'a platform bridges each gap');
+  }
+  for (const platform of [...PATIO.ground, ...PATIO.platforms]) {
+    assert.ok(platform.x >= 0 && platform.x + platform.width <= PATIO.width);
+  }
+});
+
 test('countryside uses the supplied wildlife and periodic-bird enemy roster', () => {
   assert.deepEqual([...new Set(COUNTRYSIDE.enemies.map(([type]) => type))].sort(), ['hunter', 'peacock', 'seal', 'veal']);
   assert.ok(COUNTRYSIDE.enemies.some(([type]) => type === 'hunter'));
@@ -67,6 +93,7 @@ test('square is a one-minute, single-screen stork survival arena', () => {
   assert.notEqual(SQUARE.enemies[0][3].speed, SQUARE.enemies[1][3].speed);
   assert.ok(SQUARE.goal.x > SQUARE.spawn.x && SQUARE.goal.x < SQUARE.width);
   assert.equal(SQUARE.goal.y + 97, SQUARE.ground[0].y);
+  assert.equal(SQUARE.playerVisualOffsetY, 64);
   assert.equal(SQUARE.playerBodyInsetY, 64);
   for (const level of [COUNTRYSIDE, FACTORY, BULLRING, HOME, SCHOOL]) {
     assert.equal(level.playerBodyInsetY, undefined, `${level.id} keeps its default collider`);
@@ -79,6 +106,13 @@ test('home is a single-screen boss arena', () => {
   assert.deepEqual(HOME.checkpoints, [HOME.spawn]);
   assert.deepEqual(HOME.enemies.map(([type]) => type), ['mum']);
   assert.equal(HOME.goal.y + 97, HOME.ground[0].y);
+});
+
+test('Plaza peacock arena keeps Claudia and the peacock aligned to the floor', () => {
+  assert.equal(PEACOCK.playerVisualOffsetY, 64);
+  assert.equal(PEACOCK.playerBodyInsetY, 64);
+  assert.equal(PEACOCK.enemies[0][1], 710);
+  assert.equal(PEACOCK.enemies[0][2], PEACOCK.ground[0].y);
 });
 
 test('peacock follows the square and reuses its boss-arena scenery', () => {

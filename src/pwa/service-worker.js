@@ -2,7 +2,7 @@ const CACHE = 'claudia-adventure-__BUILD_VERSION__';
 const PHASER_URL = 'https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js';
 const scope = new URL(self.registration.scope);
 const appUrl = new URL('index.html', scope).href;
-const assets = ['index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'].map((path) => new URL(path, scope).href);
+const assets = ['index.html', 'manifest.webmanifest', 'favicon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'].map((path) => new URL(path, scope).href);
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

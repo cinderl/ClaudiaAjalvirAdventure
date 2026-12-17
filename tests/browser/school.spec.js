@@ -59,6 +59,10 @@ test('books damage Claudia, while contact with the teacher does not', async ({ p
 
 test('shots intercept books and twenty hits defeat the teacher', async ({ page }) => {
   await start(page);
+  await expect.poll(() => page.evaluate(() => {
+    const scene = game.scene.getScene('SchoolScene');
+    return { unlocked: scene.goalUnlocked, visible: scene.goalImage.visible, active: scene.goal.body.enable };
+  })).toEqual({ unlocked: false, visible: false, active: false });
   await page.evaluate(() => {
     const scene = game.scene.getScene('SchoolScene');
     scene.boss.speed = 0;
@@ -92,6 +96,10 @@ test('shots intercept books and twenty hits defeat the teacher', async ({ page }
     });
     await expect.poll(() => page.evaluate(() => game.scene.getScene('SchoolScene').boss.health)).toBe(19 - i);
   }
+  await expect.poll(() => page.evaluate(() => {
+    const scene = game.scene.getScene('SchoolScene');
+    return { unlocked: scene.goalUnlocked, visible: scene.goalImage.visible, active: scene.goal.body.enable };
+  })).toEqual({ unlocked: true, visible: true, active: true });
   await page.waitForFunction(() => game.scene.isActive('LevelCompleteScene'));
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('claudia-ajalvir-save-v1')).completed)).toContain('school');
 });

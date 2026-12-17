@@ -4,37 +4,42 @@
  */
 export const LEVELS = Object.freeze([
   Object.freeze({
-    id: 'square', number: 1, name: 'The Square', shortName: 'The Square',
+    id: 'square', number: 1, name: 'La Plaza', shortName: 'La Plaza',
     scene: 'SquareScene', description: 'Dodge the storks until the exit appears',
     accent: '#ffd166', difficulty: 'Survival',
   }),
   Object.freeze({
-    id: 'peacock', number: 2, name: 'Peacock Showdown', shortName: 'Peacock',
+    id: 'peacock', number: 2, name: 'Pavo Real', shortName: 'Pavo Real',
     scene: 'PeacockScene', description: 'Face the peacock and his flying feathers',
     accent: '#70e1b2', difficulty: 'Boss',
   }),
   Object.freeze({
-    id: 'school', number: 3, name: 'School Showdown', shortName: 'School',
+    id: 'school', number: 3, name: 'Examen de mates', shortName: 'Examen de mates',
     scene: 'SchoolScene', description: 'Face the teacher and his flying books',
     accent: '#ffb88c', difficulty: 'Boss',
   }),
   Object.freeze({
-    id: 'bullring', number: 4, name: 'The Bullring', shortName: 'Bullring',
+    id: 'bullring', number: 4, name: 'Capea', shortName: 'Capea',
     scene: 'BullringScene', description: 'Jump the bulls to the sound of the band',
     accent: '#ffd166', difficulty: 'Easy',
   }),
   Object.freeze({
-    id: 'home', number: 5, name: 'Showdown at Home', shortName: 'Home',
+    id: 'home', number: 5, name: 'Mamá', shortName: 'Mamá',
     scene: 'HomeScene', description: 'Face Mum and her flying flip-flops',
     accent: '#ffb88c', difficulty: 'Boss',
   }),
   Object.freeze({
-    id: 'countryside', number: 6, name: 'Ajalvir Countryside', shortName: 'Countryside',
+    id: 'countryside', number: 6, name: 'Romería', shortName: 'Romería',
     scene: 'CountrysideScene', description: 'Sunshine, wildflowers & a picnic adventure',
     accent: '#ffd166', difficulty: 'Gentle',
   }),
   Object.freeze({
-    id: 'factory', number: 7, name: 'The Secret Factory', shortName: 'Secret Factory',
+    id: 'patio', number: 7, name: 'Patio', shortName: 'Patio',
+    scene: 'PatioScene', description: 'Cross the patio and face Dad',
+    accent: '#a8db79', difficulty: 'Adventure',
+  }),
+  Object.freeze({
+    id: 'factory', number: 8, name: 'Nivel Secreto', shortName: 'Nivel Secreto',
     scene: 'FactoryScene', description: 'Whirring machines & one very grumpy robot',
     accent: '#70e1b2', difficulty: 'Easy +',
   }),

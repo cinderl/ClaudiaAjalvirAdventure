@@ -34,15 +34,16 @@ test('falling into a pit costs health and returns to the checkpoint', async ({ p
   await expect.poll(() => page.evaluate(() => Math.round(game.scene.getScene('CountrysideScene').player.x))).toBe(130);
 });
 
-test('checkpoint persists through reload and Continue resumes there', async ({ page }) => {
+test('checkpoint persists through reload but selecting the level starts from the beginning', async ({ page }) => {
   await start(page);
   await page.evaluate(() => game.scene.getScene('CountrysideScene').player.body.reset(1935, 448));
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('claudia-ajalvir-save-v1')).checkpoints.countryside)).toBe(1);
   await page.reload();
   await page.waitForFunction(() => game.scene.isActive('MenuScene'));
-  await page.keyboard.press('Enter');
+  await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
   await page.waitForFunction(() => game.scene.isActive('CountrysideScene'));
-  await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.x)).toBeGreaterThan(1900);
+  await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.x)).toBeLessThan(200);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('claudia-ajalvir-save-v1')).checkpoints.countryside)).toBe(0);
 });
 
 test('toggling crouch off under a solid tunnel waits for clearance', async ({ page }) => {

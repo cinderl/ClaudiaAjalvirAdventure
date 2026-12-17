@@ -1080,16 +1080,24 @@ function buildHome(scene, state) {
     .setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
 }
 
+function buildPatio(scene, state) {
+  // The wide panorama covers the entire parallax travel without ever tiling.
+  // Its bottom matches the terrain line so real pits remain visible.
+  const panorama = scene.add.image(0, 0, 'patio-panorama')
+    .setOrigin(0).setScale(450 / 675).setScrollFactor(0.35).setDepth(DEPTH.backdrop - 20);
+  state.objects.push(panorama);
+}
+
 /**
  * Creates a non-colliding procedural parallax environment. Call update from the
  * scene's update loop; shutdown cleans up automatically, or call destroy early.
  * @param {Phaser.Scene} scene Scene that owns the display objects and textures.
- * @param {'countryside'|'factory'|'bullring'|'square'|'home'|'school'} theme Environment palette and scenery set.
+ * @param {'countryside'|'factory'|'bullring'|'square'|'home'|'school'|'patio'} theme Environment palette and scenery set.
  * @param {number} worldWidth Level width used to distribute foreground details.
  * @returns {{update(time: number, delta: number): void, destroy(): void}}
  */
 export function createEnvironment(scene, theme, worldWidth) {
-  if (!['countryside', 'factory', 'bullring', 'square', 'home', 'school'].includes(theme)) {
+  if (!['countryside', 'factory', 'bullring', 'square', 'home', 'school', 'patio'].includes(theme)) {
     throw new Error(`Unknown environment theme: ${theme}`);
   }
 
@@ -1109,6 +1117,7 @@ export function createEnvironment(scene, theme, worldWidth) {
   else if (theme === 'factory') buildFactory(scene, state, width);
   else if (theme === 'bullring') buildBullring(scene, state);
   else if (theme === 'square') buildSquare(scene, state);
+  else if (theme === 'patio') buildPatio(scene, state);
   else if (theme === 'school') fixedImage(scene, state, 'school-background', 0, 0, DEPTH.backdrop - 20).setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
   else buildHome(scene, state);
 

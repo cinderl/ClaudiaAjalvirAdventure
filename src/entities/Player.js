@@ -204,7 +204,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const direction = this.facing;
     const x = this.x + direction * 54;
     const dogScale = 0.72;
-    const y = this.visual.y - 86 * dogScale / 2;
+    // Spawn from the feet-anchored physics position, not the artwork anchor.
+    // In Plaza/Pavo Real the character art is drawn 64px lower than the body;
+    // using visual.y would place the dog inside the invisible floor collider.
+    const y = this.body.bottom - 86 * dogScale / 2;
     const dog = this.scene.playerProjectiles.get(x, y, 'dog-running-sheet', 0);
     if (!dog) return;
     this.dogReadyAt = time + 3000;

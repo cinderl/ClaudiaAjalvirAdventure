@@ -5,11 +5,15 @@ test('manifest provides landscape fullscreen launch and valid icons', async ({ p
   expect(response.ok()).toBe(true);
   const manifest = await response.json();
   expect(manifest).toMatchObject({ display: 'fullscreen', orientation: 'landscape', start_url: './', scope: './' });
+  expect(manifest.icons.some((icon) => icon.src === 'favicon.png' && icon.sizes === '1024x1024')).toBe(true);
   for (const icon of manifest.icons) {
     const image = await request.get(`/${icon.src}`);
     expect(image.ok()).toBe(true);
     expect(image.headers()['content-type']).toContain('image/png');
   }
+  const favicon = await request.get('/favicon.png');
+  expect(favicon.ok()).toBe(true);
+  expect(favicon.headers()['content-type']).toContain('image/png');
   await page.goto('/');
   await page.waitForFunction(() => game.scene.isActive('MenuScene'));
   expect(await page.evaluate(() => game.scene.getScene('MenuScene').children.list.some((child) => child.text === 'From Dad to Claudia · 2026'))).toBe(true);

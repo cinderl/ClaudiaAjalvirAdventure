@@ -177,3 +177,42 @@ export const SCHOOL = {
   enemies: [['teacher', 710, 478, { leftBound: 180, rightBound: 900, shootRange: 1000 }]],
   collectibles: [],
 };
+
+// A scrolling garden route, ending in a clear, flat encounter with Dad.
+export const PATIO = {
+  id: 'patio', theme: 'patio', width: 5200, killY: 620,
+  spawn: { x: 130, y: 448 }, goal: { x: 5070, y: 353 },
+  ground: [[0, 1250], [1420, 1320], [2910, 1160], [4240, 960]]
+    .map(([x, width]) => ({ x, y: 450, width, height: 100, kind: 'earth' })),
+  platforms: [
+    { x: 350, y: 355, width: 220, height: 24 },
+    { x: 690, y: 300, width: 210, height: 24 },
+    { x: 1120, y: 355, width: 200, height: 24 },
+    { x: 1360, y: 350, width: 200, height: 24 },
+    { x: 1700, y: 345, width: 230, height: 24 },
+    { x: 2100, y: 295, width: 220, height: 24 },
+    { x: 2620, y: 355, width: 200, height: 24 },
+    { x: 2840, y: 350, width: 200, height: 24 },
+    { x: 3290, y: 350, width: 220, height: 24 },
+    { x: 3650, y: 295, width: 220, height: 24 },
+    { x: 3960, y: 355, width: 200, height: 24 },
+    { x: 4180, y: 350, width: 200, height: 24 },
+  ],
+  obstacles: [], movingPlatforms: [],
+  checkpoints: [{ x: 130, y: 448 }, { x: 1550, y: 448 }, { x: 3060, y: 448 }, { x: 4400, y: 448 }],
+  enemies: [
+    ['dog', 760, 440, { patrol: 130 }],
+    ['peacock', 1080, 440],
+    ['mum', 1940, 440, { isBoss: false, health: 6, leftBound: 1750, rightBound: 2250, activeRange: 550 }],
+    ['dog', 2440, 440, { patrol: 110 }],
+    ['stork', 3100, 190, { leftBound: 2940, rightBound: 3480, initialShotDelay: 1800, activeRange: 700 }],
+    ['peacock', 3690, 440], ['dog', 3900, 440, { patrol: 90 }],
+    ['dad', 4800, 448, { leftBound: 4560, rightBound: 5000, shootRange: 650, activeRange: 700 }],
+  ],
+  collectibles: [
+    [300, 395], [420, 305], [510, 305], [750, 250], [830, 250], [1050, 395],
+    [1190, 305], [1460, 300], [1760, 295], [1850, 295], [2160, 245], [2250, 245],
+    [2500, 395], [2690, 305], [2940, 300], [3160, 395], [3350, 300], [3440, 300],
+    [3710, 245], [3800, 245], [4020, 305], [4270, 300], [4490, 395],
+  ],
+};

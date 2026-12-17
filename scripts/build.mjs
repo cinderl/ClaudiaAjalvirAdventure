@@ -12,6 +12,7 @@ if (!process.argv.includes('--skip-art')) {
   execFileSync('python3', ['scripts/prepare_dog.py'], { cwd: root, stdio: 'inherit' });
   execFileSync('python3', ['-B', 'scripts/prepare_mum.py'], { cwd: root, stdio: 'inherit' });
   execFileSync('python3', ['-B', 'scripts/prepare_teacher.py'], { cwd: root, stdio: 'inherit' });
+  execFileSync('python3', ['-B', 'scripts/prepare_patio.py'], { cwd: root, stdio: 'inherit' });
   execFileSync('python3', ['scripts/prepare_stork.py'], { cwd: root, stdio: 'inherit' });
   execFileSync('python3', ['scripts/prepare_countryside.py'], { cwd: root, stdio: 'inherit' });
 }
@@ -36,8 +37,9 @@ const html = `<!doctype html>
   <meta name="theme-color" content="#17223b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
   <meta name="description" content="Join Claudia in an original, cheerful pixel-art arcade adventure through Ajalvir.">
   <title>Claudia's Ajalvir Adventure</title>
   <style>${css}</style>
@@ -68,8 +70,11 @@ const distDir = path.join(root, 'dist');
 const manifest = await readFile(path.join(pwaDir, 'manifest.webmanifest'));
 const worker = await readFile(path.join(pwaDir, 'service-worker.js'), 'utf8');
 const icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
-const hash = createHash('sha256').update(html).update(manifest).update(worker);
+const favicon = await readFile(path.join(root, 'img/favicon.png'));
+const hash = createHash('sha256').update(html).update(manifest).update(worker).update(favicon);
 await mkdir(path.join(distDir, 'icons'), { recursive: true });
+await copyFile(path.join(root, 'img/favicon.png'), path.join(root, 'favicon.png'));
+await copyFile(path.join(root, 'img/favicon.png'), path.join(distDir, 'favicon.png'));
 for (const icon of icons) {
   const source = path.join(pwaDir, 'icons', icon);
   hash.update(await readFile(source));

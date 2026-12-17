@@ -83,7 +83,8 @@ Movement
 - LEFT / RIGHT arrows: horizontal movement.
 - UP arrow or SPACE: jump.
 - DOWN arrow: crouch.
-- Z or X: shoot.
+- Z: shoot a star.
+- X: launch the dog.
 
 Implement:
 
@@ -106,7 +107,7 @@ When holding DOWN:
 
 Implement arcade-style shooting mechanics.
 
-- Press Z or X to shoot.
+- Press Z to shoot a star, or X to launch the dog.
 - Projectiles travel in the direction the character is facing.
 - Add a shooting animation.
 - Add muzzle flashes and small impact effects.

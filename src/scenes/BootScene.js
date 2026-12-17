@@ -22,6 +22,13 @@ import hunterRunning from '../generated/hunter-running.png';
 import vealRunning from '../generated/veal-running.png';
 import sealRunning from '../generated/seal-running.png';
 import peacockRunning from '../generated/peacock-running.png';
+import dadRunning from '../generated/dad-running.png';
+import patioBackground from '../generated/patio-background.jpg';
+import patioPanorama from '../generated/patio-panorama.jpg';
+import patioGround from '../generated/patio-ground.png';
+import patioPlatform0 from '../generated/patio-platform-0.png';
+import patioPlatform1 from '../generated/patio-platform-1.png';
+import patioPlatform2 from '../generated/patio-platform-2.png';
 
 /** Loads only embedded data URIs; Phaser itself is the sole network dependency. */
 export class BootScene extends Phaser.Scene {
@@ -48,6 +55,12 @@ export class BootScene extends Phaser.Scene {
     this.load.image('veal-running-sheet', vealRunning);
     this.load.image('seal-running-sheet', sealRunning);
     this.load.image('peacock-running-sheet', peacockRunning);
+    this.load.image('dad-running-sheet', dadRunning);
+    this.load.image('patio-background', patioBackground);
+    this.load.image('patio-panorama', patioPanorama);
+    this.load.image('patio-ground-art', patioGround);
+    [patioPlatform0, patioPlatform1, patioPlatform2]
+      .forEach((image, index) => this.load.image(`patio-platform-art-${index}`, image));
   }
 
   create() {

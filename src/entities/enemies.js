@@ -16,6 +16,7 @@ const FLIP_FLOP_TEXTURE = `${TEXTURE_PREFIX}-flip-flop`;
 const BOOK_TEXTURE = `${TEXTURE_PREFIX}-book`;
 const EGG_TEXTURE = `${TEXTURE_PREFIX}-egg`;
 const FEATHER_TEXTURE = `${TEXTURE_PREFIX}-feather`;
+const DAD_PROJECTILE_TEXTURE = `${TEXTURE_PREFIX}-dad-mug`;
 const SCENE_SHUTDOWN = 'shutdown';
 
 const ENEMY_CONFIG = Object.freeze({
@@ -27,6 +28,11 @@ const ENEMY_CONFIG = Object.freeze({
   beetle: Object.freeze({
     health: 2, speed: 122, score: 150, width: 76, height: 64,
     bodyWidth: 60, bodyHeight: 48, frames: 2, animationMs: 105,
+    projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
+  }),
+  dog: Object.freeze({
+    health: 2, speed: 110, score: 150, width: 128, height: 86,
+    bodyWidth: 78, bodyHeight: 48, frames: 8, animationMs: 90,
     projectileSpeed: 0, cooldown: 0, initialCooldown: 0, muzzleY: 0,
   }),
   bull: Object.freeze({
@@ -91,6 +97,12 @@ const ENEMY_CONFIG = Object.freeze({
     bodyWidth: 56, bodyHeight: 120, frames: 4, animationMs: 140,
     projectileSpeed: 260, cooldown: 1750, initialCooldown: 1500, muzzleY: -74,
     jumpSpeed: 620,
+  }),
+  dad: Object.freeze({
+    health: 20, speed: 75, score: 5000, width: 100, height: 138,
+    bodyWidth: 56, bodyHeight: 120, frames: 4, animationMs: 140,
+    projectileSpeed: 260, cooldown: 1750, initialCooldown: 1500, muzzleY: -74,
+    jumpSpeed: 520,
   }),
   teacher: Object.freeze({
     health: 20, speed: 75, score: 5000, width: 100, height: 138,
@@ -482,6 +494,13 @@ function drawBook(g) {
   g.fillStyle(0xe97764).fillRect(6, 3, 2, 14);
 }
 
+function drawDadMug(g) {
+  g.lineStyle(3, INK).strokeCircle(25, 10, 5);
+  g.fillStyle(INK).fillRoundedRect(1, 2, 24, 18, 3);
+  g.fillStyle(0x75ccee).fillRoundedRect(3, 4, 20, 14, 2);
+  g.fillStyle(CREAM).fillRect(5, 5, 16, 3);
+}
+
 function drawFeather(g) {
   g.fillStyle(INK).fillEllipse(14, 10, 27, 17);
   g.fillStyle(0x39b96b).fillEllipse(13, 9, 23, 13);
@@ -513,6 +532,9 @@ function ensureEnemyTextures(scene) {
   if (!scene.textures.exists(BOOK_TEXTURE)) {
     jobs.push({ type: 'book', key: BOOK_TEXTURE, width: 30, height: 22 });
   }
+  if (!scene.textures.exists(DAD_PROJECTILE_TEXTURE)) {
+    jobs.push({ type: 'dadMug', key: DAD_PROJECTILE_TEXTURE, width: 32, height: 22 });
+  }
   if (!scene.textures.exists(EGG_TEXTURE)) {
     jobs.push({ type: 'egg', key: EGG_TEXTURE, width: 18, height: 24 });
   }
@@ -524,10 +546,10 @@ function ensureEnemyTextures(scene) {
   const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
   try {
     for (const job of jobs) {
-      if (['bull', 'mum', 'teacher', 'stork', 'hunter', 'veal', 'seal', 'peacock', 'peacockboss'].includes(job.type)) {
+      if (['bull', 'dog', 'mum', 'dad', 'teacher', 'stork', 'hunter', 'veal', 'seal', 'peacock', 'peacockboss'].includes(job.type)) {
         const canvas = scene.textures.createCanvas(job.key, job.config.width, job.config.height);
         const sourceKey = {
-          bull: 'bull-running-sheet', mum: 'mum-running-sheet', teacher: 'teacher-running-sheet', stork: 'stork-flying-sheet',
+          bull: 'bull-running-sheet', dog: 'dog-running-sheet', mum: 'mum-running-sheet', dad: 'dad-running-sheet', teacher: 'teacher-running-sheet', stork: 'stork-flying-sheet',
           hunter: 'hunter-running-sheet', veal: 'veal-running-sheet', seal: 'seal-running-sheet', peacock: 'peacock-running-sheet',
           peacockboss: 'peacock-running-sheet',
         }[job.type];
@@ -545,6 +567,7 @@ function ensureEnemyTextures(scene) {
       else if (job.type === 'boss') drawBoss(graphics, job.frame);
       else if (job.type === 'flipFlop') drawFlipFlop(graphics);
       else if (job.type === 'book') drawBook(graphics);
+      else if (job.type === 'dadMug') drawDadMug(graphics);
       else if (job.type === 'egg') drawEgg(graphics);
       else if (job.type === 'feather') drawFeather(graphics);
       else if (job.type === 'storkProjectile') drawStorkDrop(graphics);
@@ -571,6 +594,25 @@ function isGrounded(body) {
   );
 }
 
+/** Build small static portraits from the same enemy frames used in gameplay. */
+export function prepareEnemyThumbnailTextures(scene) {
+  ensureEnemyTextures(scene);
+  const textures = {};
+  const sourceTypes = { bull: 'bull', peacock: 'peacockboss', teacher: 'teacher', mum: 'mum', dad: 'dad', robot: 'boss' };
+  for (const [name, type] of Object.entries(sourceTypes)) {
+    const key = `${TEXTURE_PREFIX}-menu-${name}`;
+    if (!scene.textures.exists(key)) {
+      const config = ENEMY_CONFIG[type];
+      const source = scene.textures.get(textureKey(type, 0)).getSourceImage();
+      const canvas = scene.textures.createCanvas(key, config.width, config.height);
+      canvas.getContext().drawImage(source, 0, 0, config.width, config.height, 0, 0, config.width, config.height);
+      canvas.refresh();
+    }
+    textures[name] = key;
+  }
+  return textures;
+}
+
 /** Shared implementation; use createEnemy() or one of the typed subclasses. */
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, enemyType, x, y, options = {}) {
@@ -582,9 +624,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     options = options && typeof options === 'object' ? options : {};
     this.enemyType = enemyType;
     this.config = config;
-    this.maxHealth = config.health;
+    this.visualOffsetY = enemyType === 'peacockboss' ? 64 : 0;
+    this.visualOffsetY = enemyType === 'peacockboss' ? 64 : 0;
+    this.maxHealth = finiteOption(options.health, config.health, 1);
     this.health = this.maxHealth;
-    this.isBoss = ['boss', 'mum', 'teacher', 'peacockboss'].includes(enemyType);
+    this.isBoss = options.isBoss === false ? false : ['boss', 'mum', 'dad', 'teacher', 'peacockboss'].includes(enemyType);
     this.immuneToShots = Boolean(config.immuneToShots);
     this.scoreValue = config.score;
     this.isDefeated = false;
@@ -595,6 +639,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.facing = Number(options.facing) === 1 ? 1 : -1;
     this.shootRange = finiteOption(options.shootRange, 500, 0);
     this.chaseRange = finiteOption(options.chaseRange, 600, 0);
+    this.activeRange = finiteOption(options.activeRange, Infinity, 0);
     this.flyBy = enemyType === 'stork' && options.flyBy === true;
     this.patrolLeft = finiteOption(options.leftBound, this.spawnX - this.patrol);
     this.patrolRight = finiteOption(options.rightBound, this.spawnX + this.patrol);
@@ -626,10 +671,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(DEPTH.enemy);
     this.setFlipX(this.facing < 0);
 
+    if (this.visualOffsetY) this.setOrigin(0.5, 1 - this.visualOffsetY / config.height);
     this.body.setSize(config.bodyWidth, config.bodyHeight);
     this.body.setOffset(
       (config.width - config.bodyWidth) / 2,
-      config.height - config.bodyHeight,
+      config.height - config.bodyHeight - this.visualOffsetY,
     );
     this.body.reset(x, y);
     this.body.setMaxVelocity(500, 900);
@@ -692,13 +738,21 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
+    // Local encounters should not chase or attack from the other end of a long level.
+    if (Math.abs((this.scene?.player?.x ?? this.spawnX) - this.spawnX) > this.activeRange) {
+      this.setVelocityX(0);
+      if (this.config.flying) this.setVelocityY(0);
+      this._updateHealthBar();
+      return;
+    }
+
     // State tints are rebuilt each frame; a white damage flash has priority.
     this.clearTint();
     this._hitFlashTime = Math.max(0, this._hitFlashTime - dt);
 
     if (this.enemyType === 'turret' || this.enemyType === 'hunter') this._updateTurret(dt);
     else if (this.enemyType === 'peacock') this._updatePeacock(dt);
-    else if (this.enemyType === 'mum' || this.enemyType === 'teacher' || this.enemyType === 'peacockboss') this._updateMum(dt);
+    else if (['mum', 'dad', 'teacher', 'peacockboss'].includes(this.enemyType)) this._updateMum(dt);
     else if (this.isBoss) this._updateBoss(dt);
     else if (this.enemyType === 'bull') this._updateBull(dt);
     else if (this.enemyType === 'stork') this._updateStork(dt);
@@ -1005,7 +1059,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     });
     let startedDodge = false;
     if (incoming && grounded && this._dodgeTime <= 0) {
-      this.setFacing(target.x < this.x ? -1 : 1);
+      if (target) this.setFacing(target.x < this.x ? -1 : 1);
       this.setVelocityY(-this.config.jumpSpeed);
       this._dodgeTime = 2000;
       this._isDodgingShot = true;
@@ -1024,7 +1078,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         this._animationTime = 0;
       }
       if (this._isDodgingShot) this.setTexture('mum-jump');
-    } else if (this.enemyType === 'peacockboss' && this._isDodgingShot && grounded && !startedDodge) {
+    } else if (this._isDodgingShot && grounded && !startedDodge) {
       this._isDodgingShot = false;
     }
     if (this._attackTime <= 0 && target && target.distance <= this.shootRange) {
@@ -1082,6 +1136,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.isEgg = true;
     projectile.isFlipFlop = false;
     projectile.isBook = false;
+    projectile.isDadThrow = false;
     this.scene?.audio?.play?.('enemyShoot');
     return true;
   }
@@ -1110,6 +1165,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.isStorkDrop = false;
     projectile.isFlipFlop = false;
     projectile.isBook = false;
+    projectile.isDadThrow = false;
     this.scene?.audio?.play?.('enemyShoot');
     return true;
   }
@@ -1122,8 +1178,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const direction = target.x < this.x ? -1 : 1;
     const muzzleDistance = this.isBoss ? 58 : 38;
     const startX = this.x + direction * muzzleDistance;
-    const startY = this.y + this.config.muzzleY;
-    const projectileTexture = this.enemyType === 'mum' ? FLIP_FLOP_TEXTURE
+    const startY = this.y + this.config.muzzleY + this.visualOffsetY;
+    const projectileTexture = this.enemyType === 'dad' ? DAD_PROJECTILE_TEXTURE
+      : this.enemyType === 'mum' ? FLIP_FLOP_TEXTURE
       : this.enemyType === 'teacher' ? BOOK_TEXTURE
         : this.enemyType === 'peacockboss' ? FEATHER_TEXTURE : PROJECTILE_TEXTURE;
     const projectile = projectiles.get(startX, startY, projectileTexture);
@@ -1161,9 +1218,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     projectile.isFeather = false;
     projectile.isFlipFlop = false;
     projectile.isBook = false;
+    projectile.isDadThrow = false;
     projectile.isFeather = false;
     projectile.isFlipFlop = this.enemyType === 'mum';
     projectile.isBook = this.enemyType === 'teacher';
+    projectile.isDadThrow = this.enemyType === 'dad';
     projectile.isFeather = this.enemyType === 'peacockboss';
     // Lifespan/off-screen cleanup intentionally belongs to BaseLevel's group.
     this.scene?.audio?.play?.('enemyShoot');
@@ -1222,7 +1281,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const width = this.isBoss ? 88 : 64;
     const height = 6;
     const x = Math.round(this.x - width / 2);
-    const barOffset = ['mum', 'teacher', 'peacockboss'].includes(this.enemyType) ? this.displayHeight : this.displayHeight / 2;
+    const barOffset = ['mum', 'dad', 'teacher', 'peacockboss'].includes(this.enemyType)
+      ? this.displayHeight - this.visualOffsetY
+      : this.displayHeight / 2;
     const y = Math.round(this.y - barOffset - 14);
     const ratio = this.maxHealth > 0 ? Phaser.Math.Clamp(this.health / this.maxHealth, 0, 1) : 0;
 
@@ -1310,6 +1371,7 @@ export class TeacherEnemy extends Enemy {
 const ENEMY_CLASSES = Object.freeze({
   sprout: SproutEnemy,
   beetle: BeetleEnemy,
+  dog: class DogEnemy extends Enemy { constructor(scene, x, y, options = {}) { super(scene, 'dog', x, y, options); } },
   bull: BullEnemy,
   stork: StorkEnemy,
   hunter: class HunterEnemy extends Enemy { constructor(scene, x, y, options = {}) { super(scene, 'hunter', x, y, options); } },
@@ -1321,6 +1383,7 @@ const ENEMY_CLASSES = Object.freeze({
   brute: BruteEnemy,
   boss: BossEnemy,
   mum: MumEnemy,
+  dad: class DadEnemy extends Enemy { constructor(scene, x, y, options = {}) { super(scene, 'dad', x, y, options); } },
   teacher: TeacherEnemy,
 });
 
@@ -1329,7 +1392,7 @@ export function createEnemy(scene, type, x, y, options = {}) {
   const normalizedType = typeof type === 'string' ? type.toLowerCase() : type;
   const EnemyClass = ENEMY_CLASSES[normalizedType];
   if (!EnemyClass) {
-    throw new RangeError(`Unknown enemy type "${type}". Expected sprout, beetle, bull, stork, hunter, veal, seal, peacock, peacockboss, turret, brute, boss, mum, or teacher.`);
+    throw new RangeError(`Unknown enemy type "${type}". Expected ${Object.keys(ENEMY_CLASSES).join(', ')}.`);
   }
   return new EnemyClass(scene, x, y, options);
 }

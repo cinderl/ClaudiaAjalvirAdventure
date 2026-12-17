@@ -92,7 +92,7 @@ test('dog attack stuns a bull for one second and reloads for three seconds', asy
     const pooledStar = scene.playerProjectiles.get(100, 100, 'player-star');
     pooledStar.setRotation(0.7).setActive(false).setVisible(false);
   });
-  await page.keyboard.press('d');
+  await page.keyboard.press('x');
   await page.waitForFunction(() => game.scene.getScene('BullringScene').playerProjectiles.getChildren().some((shot) => shot.active && shot.isDogAttack));
   const dogMotion = await page.evaluate(() => {
     const dog = game.scene.getScene('BullringScene').playerProjectiles.getChildren().find((shot) => shot.active && shot.isDogAttack);
@@ -100,6 +100,8 @@ test('dog attack stuns a bull for one second and reloads for three seconds', asy
   });
   expect(dogMotion.rotation).toBe(0);
   expect(dogMotion.velocityY).toBe(0);
+  expect(await page.evaluate(() => game.scene.getScene('BullringScene').playerProjectiles.getChildren()
+    .filter((shot) => shot.active).every((shot) => shot.isDogAttack))).toBe(true);
   await expect(dogButton).toHaveClass(/is-reloading/);
   await expect(dogButton).toHaveAttribute('aria-disabled', 'true');
   await page.evaluate(() => {
@@ -113,7 +115,7 @@ test('dog attack stuns a bull for one second and reloads for three seconds', asy
     bull.body.reset(470, 450);
     bull.setVelocityX(0);
   });
-  await page.keyboard.press('d');
+  await page.keyboard.press('x');
   await page.waitForFunction(() => {
     const scene = game.scene.getScene('BullringScene');
     const bull = scene.enemies.getChildren()[0];
@@ -145,6 +147,8 @@ test('dog attack stuns a bull for one second and reloads for three seconds', asy
   await page.keyboard.up('z');
   const starTexture = await page.evaluate(() => game.scene.getScene('BullringScene').playerProjectiles.getChildren().find((shot) => shot.active && !shot.isDogAttack).texture.key);
   expect(starTexture).toBe('player-star');
+  expect(await page.evaluate(() => game.scene.getScene('BullringScene').playerProjectiles.getChildren()
+    .filter((shot) => shot.active).every((shot) => !shot.isDogAttack))).toBe(true);
 });
 
 test('the supplied eight-frame bull animation preserves its collision body', async ({ page }) => {

@@ -146,21 +146,43 @@ export class BaseLevelScene extends Phaser.Scene {
 
   addBlock(definition, moving = false, oneWay = false) {
     const countryside = this.levelData.theme === 'countryside';
+    const patio = this.levelData.theme === 'patio';
+    const usesPlatformArtwork = (countryside || patio) && definition.y < 440 && definition.kind !== 'low';
+    const platformArtIndex = usesPlatformArtwork
+      ? this.countrysidePlatformArtIndex++ % (patio ? 3 : 4)
+      : 0;
+    // Each countryside crop includes decorative material above the actual
+    // walking surface. Lower its collider to meet the visible grass/platform.
+    const platformSurfaceOffsetY = countryside && usesPlatformArtwork
+      ? definition.width * [0.126, 0.129, 0.124, 0.138][platformArtIndex]
+      : 0;
     const texture = definition.kind === 'barrier' ? 'bullring-barrier'
       : countryside && definition.kind !== 'low' ? 'countryside-ground-art'
+        : patio && definition.y >= 440 ? 'patio-ground-art'
         : `${this.levelData.theme}-${definition.y < 440 ? 'platform' : 'ground'}`;
-    const block = this.add.tileSprite(definition.x, definition.y, definition.width, definition.height, texture)
+    const block = this.add.tileSprite(definition.x, definition.y + platformSurfaceOffsetY, definition.width, definition.height, texture)
       .setOrigin(0, 0).setDepth(DEPTH.platform);
-    if (countryside && definition.y < 440 && definition.kind !== 'low') {
-      const artIndex = this.countrysidePlatformArtIndex++ % 4;
-      const art = this.add.image(definition.x + definition.width / 2, definition.y, `countryside-platform-art-${artIndex}`)
+    if (countryside && usesPlatformArtwork) block.platformSurfaceOffsetY = platformSurfaceOffsetY;
+    if (usesPlatformArtwork) {
+      const artIndex = platformArtIndex;
+      const art = this.add.image(definition.x + definition.width / 2, definition.y, `${patio ? 'patio' : 'countryside'}-platform-art-${artIndex}`)
         .setOrigin(0.5, 0).setDepth(DEPTH.platform);
       const artWidth = definition.width;
       art.setDisplaySize(artWidth, artWidth * art.height / art.width);
+      if (countryside) {
+        // Keep the art in place; the transparent collision tile is lowered
+        // below its decorative top edge to the grass line.
+        art.platformSurfaceOffsetY = platformSurfaceOffsetY;
+      }
+      // Pots and greenery rise above the walking surface rather than floating
+      // the collision body at the top of the decoration.
+      if (patio) art.y -= [8, 15, 45][artIndex] * artWidth / art.width;
       block.setAlpha(0);
       block.platformArtwork = art;
     } else if (countryside && definition.kind !== 'low') {
       block.setTileScale(0.62, 0.6);
+    } else if (patio && definition.y >= 440) {
+      block.setTileScale(0.67, 1.25);
     }
     // Supplied panoramas already include the arena floor; retain its physics
     // body without painting over the artwork.
@@ -173,7 +195,7 @@ export class BaseLevelScene extends Phaser.Scene {
       block.body.setAllowGravity(false).setImmovable(true);
       block.moving = definition;
       block.startX = definition.x;
-      block.startY = definition.y;
+      block.startY = block.y;
       this.movingPlatforms.push(block);
     } else {
       this.solids.add(block);
@@ -235,7 +257,8 @@ export class BaseLevelScene extends Phaser.Scene {
     const { x, y } = this.levelData.goal;
     const survivalDurationMs = Math.max(0, this.levelData.survivalDurationMs || 0);
     this.survivalRemainingMs = survivalDurationMs;
-    this.goalUnlocked = survivalDurationMs === 0;
+    this.goalRequiresBossDefeat = ['peacock', 'school', 'home'].includes(this.levelData.id);
+    this.goalUnlocked = survivalDurationMs === 0 && !this.goalRequiresBossDefeat;
     const g = this.add.graphics().setDepth(DEPTH.platform);
     const factory = this.levelData.theme === 'factory';
     g.fillStyle(factory ? 0x26374c : 0x704c38).fillRoundedRect(x - 45, y - 10, 90, 108, 10);
@@ -263,12 +286,17 @@ export class BaseLevelScene extends Phaser.Scene {
     if (this.survivalText?.text !== label) this.survivalText?.setText(label);
     if (this.survivalRemainingMs > 0) return;
 
+    this.unlockGoal();
+    this.survivalText?.setText('EXIT OPEN · Reach the door!').setColor('#70e1b2');
+  }
+
+  unlockGoal() {
+    if (this.goalUnlocked) return;
     this.goalUnlocked = true;
     this.goal.body.enable = true;
     this.goalImage.setVisible(true).setAlpha(0);
     this.goalLabel.setVisible(true).setAlpha(0);
     this.tweens.add({ targets: [this.goalImage, this.goalLabel], alpha: 1, duration: 350 });
-    this.survivalText?.setText('EXIT OPEN · Reach the door!').setColor('#70e1b2');
     this.effects.burst(this.goal.x, this.goal.y, 0x70e1b2, 24);
     this.audio.play('checkpoint');
     this.cameras.main.flash(180, 112, 225, 178);
@@ -319,14 +347,14 @@ export class BaseLevelScene extends Phaser.Scene {
     this.physics.add.collider(this.enemies, this.solids);
     this.physics.add.collider(this.enemies, this.movers);
     this.physics.add.overlap(this.player, this.enemies, (_player, enemy) => {
-      if (enemy.active && !['mum', 'teacher', 'peacockboss'].includes(enemy.enemyType)) this.player.takeDamage(1, enemy.x);
+      if (enemy.active && !['mum', 'dad', 'teacher', 'peacockboss'].includes(enemy.enemyType)) this.player.takeDamage(1, enemy.x);
     });
     this.physics.add.overlap(this.player, this.enemyProjectiles, (_player, shot) => {
       recycleProjectile(shot);
       this.player.takeDamage(1, shot.x);
     });
     this.physics.add.overlap(this.playerProjectiles, this.enemyProjectiles, (playerShot, enemyShot) => {
-      const interceptableSpecialShot = enemyShot.isFlipFlop || enemyShot.isBook || enemyShot.isEgg || enemyShot.isFeather;
+      const interceptableSpecialShot = enemyShot.isFlipFlop || enemyShot.isBook || enemyShot.isEgg || enemyShot.isFeather || enemyShot.isDadThrow;
       if (!playerShot.active || !enemyShot.active || !interceptableSpecialShot) return;
       const x = (playerShot.x + enemyShot.x) / 2;
       const y = (playerShot.y + enemyShot.y) / 2;
@@ -362,8 +390,15 @@ export class BaseLevelScene extends Phaser.Scene {
     });
     this.physics.add.collider(this.playerProjectiles, this.solids, (shot) => recycleProjectile(shot));
     this.physics.add.collider(this.playerProjectiles, this.movers, (shot) => recycleProjectile(shot));
-    this.physics.add.collider(this.enemyProjectiles, this.solids, (shot) => recycleProjectile(shot));
-    this.physics.add.collider(this.enemyProjectiles, this.movers, (shot) => recycleProjectile(shot));
+    const recycleSolidHit = (shot) => {
+      // Aimed peacock eggs should fly through platforms rather than vanish on
+      // scenery before reaching Claudia. Falling stork drops still hit solids.
+      if (!shot.isEgg || shot.isStorkDrop) recycleProjectile(shot);
+    };
+    this.physics.add.collider(this.enemyProjectiles, this.solids, recycleSolidHit,
+      (shot) => !shot.isEgg || shot.isStorkDrop);
+    this.physics.add.collider(this.enemyProjectiles, this.movers, recycleSolidHit,
+      (shot) => !shot.isEgg || shot.isStorkDrop);
     this.physics.add.overlap(this.player, this.collectibles, (_player, item) => {
       if (!item.active) return;
       item.disableBody(true, true);
@@ -383,7 +418,8 @@ export class BaseLevelScene extends Phaser.Scene {
         if (!this.bossMessage || this.time.now > this.bossMessageUntil) {
           this.bossMessageUntil = this.time.now + 1800;
           this.bossMessage?.destroy();
-          const message = this.boss.enemyType === 'mum' ? 'Hit Mum 20 times to win!'
+          const message = this.boss.enemyType === 'dad' ? 'Defeat Dad to open the exit!'
+            : this.boss.enemyType === 'mum' ? 'Hit Mum 20 times to win!'
             : this.boss.enemyType === 'teacher' ? 'Hit the teacher 20 times to win!'
               : this.boss.enemyType === 'peacockboss' ? 'Hit the peacock 20 times to win!'
                 : 'The big robot needs a little more sparkle!';
@@ -435,6 +471,11 @@ export class BaseLevelScene extends Phaser.Scene {
         .setScrollFactor(0).setDepth(DEPTH.hud);
       this.tweens.add({ targets: hint, alpha: 0, delay: 6500, duration: 600 });
     }
+    if (this.levelData.id === 'patio' && this.boss) {
+      this.bossLabel = 'DAD';
+      this.mumText = text(this, GAME_WIDTH / 2, 99, '', 22, { color: '#ffd166' })
+        .setScrollFactor(0).setDepth(DEPTH.hud).setVisible(false);
+    }
     this.updateHud();
   }
 
@@ -463,7 +504,11 @@ export class BaseLevelScene extends Phaser.Scene {
     if (!this.player || this.finished) return;
     this.player.update(time, delta);
     this.updateDogStatus(time);
-    if (this.mumText && this.boss) this.mumText.setText(`${this.bossLabel} · ${this.boss.health} / 20`);
+    if (this.goalRequiresBossDefeat && this.boss?.isDefeated) this.unlockGoal();
+    if (this.mumText && this.boss) {
+      this.mumText.setText(`${this.bossLabel} · ${this.boss.health} / ${this.boss.maxHealth}`);
+      if (this.levelData.id === 'patio') this.mumText.setVisible(!this.boss.isDefeated && Math.abs(this.player.x - this.boss.spawnX) <= this.boss.activeRange);
+    }
     this.updateSurvival(delta);
     this.environment.update(time, delta);
     this.movingPlatforms.forEach((platform) => {
@@ -480,8 +525,11 @@ export class BaseLevelScene extends Phaser.Scene {
       if (def.axis === 'x') platform.body.setVelocityX(safeVelocity);
       else platform.body.setVelocityY(safeVelocity);
       if (platform.platformArtwork) {
-        platform.platformArtwork.setPosition(platform.x + platform.width / 2, platform.y);
-        platform.platformArtwork.setDepth(platform.y + platform.platformArtwork.displayHeight < 450 ? DEPTH.platform : DEPTH.scenery);
+        platform.platformArtwork.setPosition(
+          platform.x + platform.width / 2,
+          platform.y - (platform.platformSurfaceOffsetY || 0),
+        );
+        platform.platformArtwork.setDepth(platform.platformArtwork.y + platform.platformArtwork.displayHeight < 450 ? DEPTH.platform : DEPTH.scenery);
       }
     });
     this.collectibles.children.iterate((item) => {
@@ -517,7 +565,7 @@ export class BaseLevelScene extends Phaser.Scene {
         const camera = this.cameras.main;
         // Flip-flops cross the full arena. Let the screen bounds recycle them;
         // wall-clock expiry can cut their range short when physics runs slowly.
-        const lifetime = shot.isFlipFlop || shot.isBook || shot.isFeather ? Infinity : 1800;
+        const lifetime = shot.isFlipFlop || shot.isBook || shot.isFeather || shot.isDadThrow ? Infinity : 1800;
         if (time - shot.spawnedAt > lifetime || shot.x < camera.scrollX - 80 || shot.x > camera.scrollX + GAME_WIDTH + 80 || shot.y < -100 || shot.y > GAME_HEIGHT + 100) recycleProjectile(shot);
       });
     }
@@ -594,5 +642,6 @@ export function recycleProjectile(shot) {
   shot.isEgg = false;
   shot.isStorkDrop = false;
   shot.isFeather = false;
+  shot.isDadThrow = false;
   if (shot.body) shot.body.enable = false;
 }

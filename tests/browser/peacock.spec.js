@@ -9,9 +9,23 @@ async function start(page) {
 
 test('peacock arena uses Square scenery and has a 20-hit dodging boss', async ({ page }) => {
   await start(page);
+  await page.waitForFunction(() => {
+    const scene = game.scene.getScene('PeacockScene');
+    return scene.player.body.blocked.down && scene.boss.body.blocked.down;
+  });
   const encounter = await page.evaluate(() => {
     const scene = game.scene.getScene('PeacockScene');
     const boss = scene.boss;
+    const floor = scene.solids.getChildren()[0].body.top;
+    const alignment = {
+      floor,
+      playerBottom: scene.player.body.bottom,
+      playerVisualBottom: scene.player.visual.getBounds().bottom,
+      playerBodyHeight: scene.player.body.height,
+      peacockBottom: boss.body.bottom,
+      peacockSpriteBottom: boss.getBounds().bottom,
+      peacockBodyOffsetY: boss.body.offset.y,
+    };
     scene.player.setPosition(210, 468);
     scene.player.body.reset(210, 468);
     const shot = scene.playerProjectiles.get(boss.x - 150, boss.body.center.y, 'player-star');
@@ -30,11 +44,18 @@ test('peacock arena uses Square scenery and has a 20-hit dodging boss', async ({
       facing: boss.facing,
       velocityX: boss.body.velocity.x,
       velocityY: boss.body.velocity.y,
+      ...alignment,
     };
   });
   expect(encounter).toMatchObject({ background: 'intro-church', enemyType: 'peacockboss', boss: true, health: 20, frames: 4, facing: -1 });
   expect(encounter.velocityX).toBeLessThan(0);
   expect(encounter.velocityY).toBeLessThan(0);
+  expect(encounter.playerBottom).toBe(encounter.floor);
+  expect(encounter.playerVisualBottom).toBeCloseTo(encounter.floor + 64, 0);
+  expect(encounter.playerBodyHeight).toBe(42);
+  expect(encounter.peacockBottom).toBe(encounter.floor);
+  expect(encounter.peacockSpriteBottom).toBeCloseTo(encounter.floor + 64, 0);
+  expect(encounter.peacockBodyOffsetY).toBe(-48);
 });
 
 test('feathers hurt Claudia and can be intercepted by her shots', async ({ page }) => {
@@ -87,6 +108,10 @@ test('feathers hurt Claudia and can be intercepted by her shots', async ({ page 
 
 test('twenty hits defeat the peacock and complete the level', async ({ page }) => {
   await start(page);
+  await expect.poll(() => page.evaluate(() => {
+    const scene = game.scene.getScene('PeacockScene');
+    return { unlocked: scene.goalUnlocked, visible: scene.goalImage.visible, active: scene.goal.body.enable };
+  })).toEqual({ unlocked: false, visible: false, active: false });
   await page.evaluate(() => {
     const scene = game.scene.getScene('PeacockScene');
     scene.boss.speed = 0;
@@ -106,6 +131,10 @@ test('twenty hits defeat the peacock and complete the level', async ({ page }) =
     });
     await expect.poll(() => page.evaluate(() => game.scene.getScene('PeacockScene').boss.health)).toBe(19 - index);
   }
+  await expect.poll(() => page.evaluate(() => {
+    const scene = game.scene.getScene('PeacockScene');
+    return { unlocked: scene.goalUnlocked, visible: scene.goalImage.visible, active: scene.goal.body.enable };
+  })).toEqual({ unlocked: true, visible: true, active: true });
   await page.waitForFunction(() => game.scene.isActive('LevelCompleteScene'));
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('claudia-ajalvir-save-v1')).completed)).toContain('peacock');
 });

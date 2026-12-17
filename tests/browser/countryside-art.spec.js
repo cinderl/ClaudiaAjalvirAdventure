@@ -17,7 +17,9 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
       platforms: [0, 1, 2, 3].map((index) => scene.textures.exists(`countryside-platform-art-${index}`)),
       platformArtwork: [...scene.solids.getChildren(), ...scene.movers.getChildren()]
         .filter((block) => block.platformArtwork)
-        .map((block) => ({ width: block.platformArtwork.displayWidth, collisionWidth: block.width, texture: block.platformArtwork.texture.key })),
+        .map((block) => ({ width: block.platformArtwork.displayWidth, collisionWidth: block.width, texture: block.platformArtwork.texture.key,
+          artworkGrassY: block.platformArtwork.y + block.platformArtwork.displayHeight * [34 / 105, 36 / 125, 31 / 93, 33 / 131][Number(block.platformArtwork.texture.key.slice(-1))],
+          collisionY: block.y, offsetY: block.platformSurfaceOffsetY })),
       enemies: ['hunter', 'veal', 'seal', 'peacock'].map((type) => {
         const enemy = scene.enemies.getChildren().find((item) => item.enemyType === type);
         const peacockHeadPixels = type === 'peacock' ? enemy?._textureKeys.map((key) => {
@@ -42,6 +44,7 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
   expect(art.platformArtwork.length).toBeGreaterThanOrEqual(17);
   expect(new Set(art.platformArtwork.map(({ width }) => width)).size).toBeGreaterThan(1);
   expect(new Set(art.platformArtwork.map(({ texture }) => texture)).size).toBe(4);
+  expect(art.platformArtwork.every(({ artworkGrassY, collisionY, offsetY }) => offsetY > 0 && Math.abs(artworkGrassY - collisionY) < 4)).toBe(true);
   expect(art.enemies).toEqual([
     { type: 'hunter', frames: 8, loaded: true, peacockHeadPixels: undefined },
     { type: 'veal', frames: 8, loaded: true, peacockHeadPixels: undefined },
@@ -49,6 +52,33 @@ test('countryside loads supplied platform art and the new animated enemy sheets'
     { type: 'peacock', frames: 4, loaded: true, peacockHeadPixels: expect.arrayContaining([expect.any(Number)]) },
   ]);
   expect(art.enemies[3].peacockHeadPixels.every((count) => count > 15)).toBe(true);
+});
+
+test('Hunter frames are transparent around the full sprite', async ({ page }) => {
+  await start(page);
+  const result = await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    const hunter = scene.enemies.getChildren().find((enemy) => enemy.enemyType === 'hunter');
+    return hunter._textureKeys.map((key) => {
+      const source = scene.textures.get(key).getSourceImage();
+      const canvas = document.createElement('canvas');
+      canvas.width = source.width;
+      canvas.height = source.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(source, 0, 0);
+      const pixels = context.getImageData(0, 0, source.width, source.height).data;
+      let opaque = 0;
+      let green = 0;
+      for (let index = 0; index < pixels.length; index += 4) {
+        if (pixels[index + 3] > 0) {
+          opaque += 1;
+          if (pixels[index + 1] > 240 && pixels[index] < 20 && pixels[index + 2] < 20) green += 1;
+        }
+      }
+      return { opaque, green };
+    });
+  });
+  expect(result.every(({ opaque, green }) => opaque > 100 && green === 0)).toBe(true);
 });
 
 test('Claudia fires stars directly without a separate throwing-arm overlay', async ({ page }) => {
@@ -133,4 +163,40 @@ test('player shots intercept both peacock eggs and stork drops in the countrysid
       window.countrysideInterceptedShots.egg.active,
     ])).toEqual([false, false]);
   }
+});
+
+test('peacock eggs pass through countryside platforms while stork drops still hit them', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const scene = game.scene.getScene('CountrysideScene');
+    const platform = scene.solids.getChildren().find((block) => block.oneWay);
+    const launch = (isStorkDrop) => {
+      const x = platform.x + platform.width / 2;
+      const y = platform.y - 18;
+      const key = isStorkDrop ? 'claudia-ajalvir-enemy-stork-drop' : 'claudia-ajalvir-enemy-egg';
+      const egg = scene.enemyProjectiles.get(x, y, key);
+      egg.setTexture(key).setActive(true).setVisible(true).setPosition(x, y);
+      egg.enableBody(true, x, y, true, true);
+      egg.body.setAllowGravity(false).setSize(14, 19).setOffset(2, 2).reset(x, y);
+      egg.setVelocity(0, 220);
+      egg.isEgg = true;
+      egg.isStorkDrop = isStorkDrop;
+      egg.isFlipFlop = false;
+      egg.isBook = false;
+      return egg;
+    };
+    window.platformTest = {
+      peacockEgg: launch(false),
+      storkDrop: launch(true),
+      platformY: platform.y,
+    };
+  });
+  await expect.poll(() => page.evaluate(() => window.platformTest.peacockEgg.y), { timeout: 5000 })
+    .toBeGreaterThan(await page.evaluate(() => window.platformTest.platformY + 25));
+  const outcome = await page.evaluate(() => ({
+    peacockActive: window.platformTest.peacockEgg.active,
+    storkActive: window.platformTest.storkDrop.active,
+  }));
+  expect(outcome.peacockActive).toBe(true);
+  expect(outcome.storkActive).toBe(false);
 });

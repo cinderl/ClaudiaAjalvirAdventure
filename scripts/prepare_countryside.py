@@ -4,23 +4,55 @@ from pathlib import Path
 
 from PIL import Image
 
-from prepare_art import remove_black_matte
+from prepare_art import remove_black_matte, remove_green_matte
 from prepare_bull import largest_component
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = ROOT / 'src/generated'
 
 
-def frame_sheet(source_name, output_name, crops, frame_size, keep_all_components=False):
+def remove_hunter_green_matte(image):
+    """Remove the green screen, including enclosed gaps and edge spill.
+
+    Hunter's sheet can enclose green inside the arms/rifle, beyond the
+    connected area reachable from the crop edge. Clear any remaining vivid
+    green pixels after removing the connected matte.
+    """
+    frame = remove_green_matte(image)
+    pixels = frame.load()
+    for y in range(frame.height):
+        for x in range(frame.width):
+            red, green, blue, alpha = pixels[x, y]
+            if alpha and green > 170 and green > red * 1.3 and green > blue * 1.3:
+                pixels[x, y] = (0, 0, 0, 0)
+    return frame
+
+
+def extract_frame_sheet(source_name, crops, frame_size, keep_all_components=False, matte_remover=remove_black_matte):
     source = Image.open(ROOT / 'img' / source_name).convert('RGB')
     output = Image.new('RGBA', (frame_size[0] * len(crops), frame_size[1]))
     for index, bounds in enumerate(crops):
-        frame = remove_black_matte(source.crop(bounds))
+        frame = matte_remover(source.crop(bounds))
         if not keep_all_components:
             frame = largest_component(frame)
         frame.thumbnail((frame_size[0] - 8, frame_size[1] - 4), Image.Resampling.LANCZOS)
+        # Resampling can turn fully transparent green-screen edge pixels into
+        # faint green halos. Key once more at the final sprite resolution.
+        if matte_remover is remove_hunter_green_matte:
+            frame = remove_hunter_green_matte(frame)
+            pixels = frame.load()
+            for y in range(frame.height):
+                for x in range(frame.width):
+                    red, green, blue, alpha = pixels[x, y]
+                    if alpha < 16:
+                        pixels[x, y] = (0, 0, 0, 0)
         output.alpha_composite(frame, (index * frame_size[0] + (frame_size[0] - frame.width) // 2,
                                        frame_size[1] - frame.height))
+    return output
+
+
+def frame_sheet(source_name, output_name, crops, frame_size, keep_all_components=False, matte_remover=remove_black_matte):
+    output = extract_frame_sheet(source_name, crops, frame_size, keep_all_components, matte_remover)
     output.save(GENERATED / output_name, optimize=True)
     print(f'Wrote src/generated/{output_name}')
 
@@ -52,7 +84,7 @@ def main():
         obsolete_platform.unlink()
 
     hunter = [(index * 286, 310, (index + 1) * 286, 760) for index in range(8)]
-    frame_sheet('Hunter.jpg', 'hunter-running.png', hunter, (112, 116))
+    frame_sheet('Hunter.png', 'hunter-running.png', hunter, (112, 116), matte_remover=remove_hunter_green_matte)
     veal = [(index * 294, 350, (index + 1) * 294, 690) for index in range(8)]
     frame_sheet('Veal.jpg', 'veal-running.png', veal, (100, 84))
     seal = [(index * 286, 350, (index + 1) * 286, 710) for index in range(8)]

@@ -169,6 +169,10 @@ test('touching Mum does not damage Claudia', async ({ page }) => {
 
 test('twenty projectile hits defeat Mum and unlock completion', async ({ page }) => {
   await start(page);
+  await expect.poll(() => page.evaluate(() => {
+    const scene = game.scene.getScene('HomeScene');
+    return { unlocked: scene.goalUnlocked, visible: scene.goalImage.visible, active: scene.goal.body.enable };
+  })).toEqual({ unlocked: false, visible: false, active: false });
   await page.evaluate(() => {
     const scene = game.scene.getScene('HomeScene');
     scene.player.invulnerableUntil = Infinity;
@@ -191,6 +195,10 @@ test('twenty projectile hits defeat Mum and unlock completion', async ({ page })
     });
     await expect.poll(() => page.evaluate(() => game.scene.getScene('HomeScene').boss.health)).toBe(19 - i);
   }
+  await expect.poll(() => page.evaluate(() => {
+    const scene = game.scene.getScene('HomeScene');
+    return { unlocked: scene.goalUnlocked, visible: scene.goalImage.visible, active: scene.goal.body.enable };
+  })).toEqual({ unlocked: true, visible: true, active: true });
   await page.waitForFunction(() => game.scene.isActive('LevelCompleteScene'));
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('claudia-ajalvir-save-v1')).completed)).toContain('home');
 });
