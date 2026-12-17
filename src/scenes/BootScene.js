@@ -1,14 +1,14 @@
 import { CLAUDIA_ART } from '../generated/claudia-art.js';
 import { createCoreTextures } from '../graphics/effects.js';
 import { PLAYER_PHYSICS } from '../core/constants.js';
-import church from '../../church.jpg';
-import trees from '../../trees.jpg';
+import church from '../../img/church.jpg';
+import trees from '../../img/trees.jpg';
 import bullRunning from '../generated/bull-running.png';
 import storkFlying from '../generated/stork-flying.png';
-import bullringBackground from '../../bullring-background.jpg';
-import homeBackground from '../../Home.jpg';
+import bullringBackground from '../../img/bullring-background.jpg';
+import homeBackground from '../../img/Home.jpg';
 import mumRunning from '../generated/mum-running.png';
-import schoolBackground from '../../School.jpg';
+import schoolBackground from '../../img/School.jpg';
 import teacherRunning from '../generated/teacher-running.png';
 import dogRunning from '../generated/dog-running.png';
 

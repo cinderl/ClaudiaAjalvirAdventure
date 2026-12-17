@@ -12,7 +12,7 @@ from prepare_bull import BOUNDS, FRAME_HEIGHT, FRAME_SCALE, FRAME_WIDTH, SHEET_S
 
 class BullSpritesheetTest(unittest.TestCase):
     def test_source_and_crops(self):
-        sheet = Image.open(ROOT / 'bull.jpg').convert('RGB')
+        sheet = Image.open(ROOT / 'img' / 'bull.jpg').convert('RGB')
         self.assertEqual(sheet.size, SHEET_SIZE)
         for left, right in BOUNDS:
             frame = largest_component(remove_black_matte(sheet.crop((left, 280, right, 451))))

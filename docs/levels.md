@@ -20,12 +20,12 @@ The bullring has a flat sand floor and bulls that chase nearby players. Bulls ar
 
 ## The square
 
-The square is a single-screen survival arena using the embedded church and trees artwork. Two animated storks cross their own lanes in opposite directions at different speeds, follow Claudia vertically and launch falling eggs; they are immune to shots, so keep moving to avoid them. Survive 60 seconds of active play for the exit to appear, then reach the door. Pausing freezes the countdown; restarting or retrying starts the full minute again. `scripts/prepare_stork.py` crops the eight-frame `stork.jpg` sheet into transparent frames during the normal build.
+The square is a single-screen survival arena using the embedded church and trees artwork. Two animated storks cross their own lanes in opposite directions at different speeds, follow Claudia vertically and launch falling eggs; they are immune to shots, so keep moving to avoid them. Survive 60 seconds of active play for the exit to appear, then reach the door. Pausing freezes the countdown; restarting or retrying starts the full minute again. `scripts/prepare_stork.py` crops the eight-frame `img/stork.jpg` sheet into transparent frames during the normal build.
 
 ## Showdown at home
 
-Mum throws aimed flip-flops and jumps over incoming shots, with a short cooldown between dodges. Hit her 20 times, then reach the exit. The living room uses `Home.jpg`; Mum's animated running frames are extracted from `Mum.jpg` by `scripts/prepare_mum.py` during the build.
+Mum throws aimed flip-flops and jumps over incoming shots, with a short cooldown between dodges. Hit her 20 times, then reach the exit. The living room uses `img/Home.jpg`; Mum's animated running frames are extracted from `img/Mum.jpg` by `scripts/prepare_mum.py` during the build.
 
 ## School showdown
 
-School follows the square and uses the same boss rules as home: the teacher follows Claudia, dodges shots and takes 20 hits to defeat. He throws books, which can hurt Claudia or be intercepted by her shots; touching him does not cause damage. `School.jpg` is the background, and `scripts/prepare_teacher.py` extracts his running frames from `Teacher.jpg` during the build.
+School follows the square and uses the same boss rules as home: the teacher follows Claudia, dodges shots and takes 20 hits to defeat. He throws books, which can hurt Claudia or be intercepted by her shots; touching him does not cause damage. `img/School.jpg` is the background, and `scripts/prepare_teacher.py` extracts his running frames from `img/Teacher.jpg` during the build.

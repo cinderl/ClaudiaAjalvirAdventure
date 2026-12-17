@@ -7,7 +7,7 @@ from PIL import Image
 from prepare_art import remove_black_matte
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'Dog.jpg'
+SOURCE = ROOT / 'img' / 'Dog.jpg'
 OUT = ROOT / 'src/generated/dog-running.png'
 SHEET_SIZE = (2288, 1088)
 FRAME_WIDTH = 128

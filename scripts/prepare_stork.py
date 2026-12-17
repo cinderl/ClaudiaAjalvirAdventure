@@ -7,7 +7,7 @@ from PIL import Image
 from prepare_art import remove_black_matte
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'stork.jpg'
+SOURCE = ROOT / 'img' / 'stork.jpg'
 OUT = ROOT / 'src/generated/stork-flying.png'
 SHEET_SIZE = (1824, 1376)
 FRAME_WIDTH = 160

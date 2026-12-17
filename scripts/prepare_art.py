@@ -13,8 +13,8 @@ import io
 import json
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'claudiapixelart.jpg'
-RUNNING_SOURCE = ROOT / 'ClaudiaRunning.jpg'
+SOURCE = ROOT / 'img' / 'claudiapixelart.jpg'
+RUNNING_SOURCE = ROOT / 'img' / 'ClaudiaRunning.jpg'
 OUT = ROOT / 'src/generated/claudia-art.js'
 
 # Hand-reviewed source rectangles. Tight transparent bounds are found afterwards.

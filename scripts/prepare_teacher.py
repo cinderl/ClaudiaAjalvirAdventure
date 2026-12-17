@@ -8,7 +8,7 @@ from prepare_art import remove_black_matte
 from prepare_bull import largest_component
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'Teacher.jpg'
+SOURCE = ROOT / 'img' / 'Teacher.jpg'
 OUT = ROOT / 'src/generated/teacher-running.png'
 BOUNDS = ((450, 700), (775, 1020), (1090, 1335), (1400, 1655))
 FRAME_WIDTH, FRAME_HEIGHT = 100, 138

@@ -8,7 +8,7 @@ from prepare_art import remove_black_matte
 from prepare_bull import largest_component
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'Mum.jpg'
+SOURCE = ROOT / 'img' / 'Mum.jpg'
 OUT = ROOT / 'src/generated/mum-running.png'
 SHEET_SIZE = (1824, 1376)
 FRAME_WIDTH = 100

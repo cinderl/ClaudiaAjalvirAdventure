@@ -14,5 +14,5 @@
 ## Structure and constraints
 - `src/main.js` registers Phaser scenes and shared services. Level data lives in `src/levels/definitions.js`, metadata in `src/levels/registry.js`, and shared gameplay in `src/scenes/BaseLevelScene.js`; adding a level also requires a concrete scene and registration in `src/main.js` (see `docs/levels.md`).
 - Level IDs are persisted; do not reuse them for unrelated levels. Saved checkpoint indices refer to the ordered checkpoint array, so changing its order requires a save migration.
-- Claudia's generated frames and the intro's `church.jpg`/`trees.jpg` are embedded art; playable scenery, effects and audio are generated in code. `window.game` is exposed for diagnostics and browser tests, not gameplay logic.
+- Source artwork lives in `img/`. Claudia's generated frames and the intro's `img/church.jpg`/`img/trees.jpg` are embedded art; playable scenery, effects and audio are generated in code. `window.game` is exposed for diagnostics and browser tests, not gameplay logic.
 - `?touch=1` forces touch controls; `?debug=1` shows physics bodies. See `docs/testing.md` for manual playthrough checks and `docs/physics.md` for movement constraints.

@@ -282,7 +282,7 @@ test('Claudia artwork uses linear filtering while the intro remains static', asy
   ]);
 });
 
-test('running animation uses the eight frames from ClaudiaRunning.jpg', async ({ page }) => {
+test('running animation uses the eight frames from img/ClaudiaRunning.jpg', async ({ page }) => {
   await openMenu(page);
   await startCountryside(page);
   const frameKeys = await page.evaluate(() => Object.keys(window.game.scene.getScene('BootScene').textures.list)
