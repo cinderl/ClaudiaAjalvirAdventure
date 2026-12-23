@@ -83,7 +83,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.wantsCrouch && this.grounded && !this.crouched) this.setCrouched(true);
     if (!this.wantsCrouch && this.crouched && this.canStand()) this.setCrouched(false);
 
-    const direction = Number(this.controls.right) - Number(this.controls.left);
+    const direction = this.controls.horizontal;
     const acceleration = this.grounded ? P.groundAcceleration : P.airAcceleration;
     const drag = this.grounded ? P.groundDrag : P.airDrag;
     const speed = this.crouched ? P.runSpeed * 0.55 : P.runSpeed;

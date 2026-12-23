@@ -13,13 +13,18 @@ body { background: radial-gradient(ellipse at 50% 40%, #263a58 0, #111a30 55%, #
 #touch-controls.is-visible { display: block; }
 .touch-button { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); width: 68px; height: 68px; border: 3px solid #fff5d6aa; border-radius: 20px; color: #fff5d6; background: #17223bbb; box-shadow: inset 0 4px #ffffff22, 0 5px #080d1888; font: bold 30px Arial; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(3px); }
 .touch-button.is-pressed { transform: translateY(4px) scale(.96); background: #ef476fcc; box-shadow: inset 0 2px #ffffff22; }
-.touch-left { left: max(18px, env(safe-area-inset-left)); }
-.touch-right { left: max(98px, calc(env(safe-area-inset-left) + 98px)); }
-.touch-crouch { right: max(184px, calc(env(safe-area-inset-right) + 184px)); color: #70e1b2; }
-.touch-jump { right: max(102px, calc(env(safe-area-inset-right) + 102px)); color: #75ccee; }
+.touch-stick { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 144px; height: 144px; display: grid; place-items: center; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.touch-stick-base { position: relative; width: 124px; height: 124px; border: 3px solid #fff5d6aa; border-radius: 50%; background: #17223bbb; box-shadow: inset 0 4px #ffffff22, 0 5px #080d1888; backdrop-filter: blur(3px); }
+.touch-stick-arrow { position: absolute; color: #fff5d6bb; font: bold 13px Arial; text-shadow: 1px 1px #17223b; }
+.touch-stick-up { top: 5px; left: 50%; transform: translateX(-50%); }
+.touch-stick-down { bottom: 5px; left: 50%; transform: translateX(-50%); }
+.touch-stick-left { left: 5px; top: 50%; transform: translateY(-50%); }
+.touch-stick-right { right: 5px; top: 50%; transform: translateY(-50%); }
+.touch-stick-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; border: 3px solid #fff5d6dd; border-radius: 50%; background: #4385becc; box-shadow: inset 0 4px #ffffff33, 0 3px #080d1888; transform: translate(calc(-50% + var(--stick-x, 0px)), calc(-50% + var(--stick-y, 0px))); }
+.touch-stick.is-pressed .touch-stick-knob { background: #ef476fcc; }
 .touch-shoot { right: max(20px, env(safe-area-inset-right)); color: #ffd166; border-radius: 50%; }
-.touch-dog { right: max(266px, calc(env(safe-area-inset-right) + 266px)); color: #70e1b2; border-radius: 50%; font-size: 0; background-image: var(--dog-icon); background-repeat: no-repeat; background-size: 800% 100%; background-position: 0% 50%; }
+.touch-dog { right: max(102px, calc(env(safe-area-inset-right) + 102px)); color: #70e1b2; border-radius: 50%; font-size: 0; background-image: var(--dog-icon); background-repeat: no-repeat; background-size: 800% 100%; background-position: 0% 50%; }
 .touch-dog.is-reloading { color: #aab0bb; background-color: #46505f; border-color: #aab0bb88; filter: grayscale(1); }
-@media (orientation: portrait) { .touch-button { width: 52px; height: 52px; bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 15px; font-size: 23px; } .touch-left { left: 8px; } .touch-right { left: 66px; } .touch-crouch { left: auto; right: 124px; } .touch-jump { right: 66px; } .touch-shoot { right: 8px; } .touch-dog { right: max(182px, calc(env(safe-area-inset-right) + 182px)); } }
-@media (max-height: 460px) { .touch-button { width: 58px; height: 58px; border-radius: 17px; bottom: 12px; } .touch-right { left: 86px; } .touch-crouch { left: auto; right: 154px; } .touch-jump { right: 84px; } .touch-dog { right: 224px; } }
+@media (orientation: portrait) { .touch-button { width: 52px; height: 52px; bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 15px; font-size: 23px; } .touch-stick { width: 120px; height: 120px; left: 8px; bottom: max(12px, env(safe-area-inset-bottom)); } .touch-stick-base { width: 108px; height: 108px; } .touch-stick-knob { width: 48px; height: 48px; } .touch-shoot { right: 8px; } .touch-dog { right: max(66px, calc(env(safe-area-inset-right) + 66px)); } }
+@media (max-height: 460px) { .touch-button { width: 58px; height: 58px; border-radius: 17px; bottom: 12px; } .touch-stick { width: 128px; height: 128px; left: max(12px, env(safe-area-inset-left)); bottom: 8px; } .touch-stick-base { width: 112px; height: 112px; } .touch-stick-knob { width: 50px; height: 50px; } .touch-dog { right: max(84px, calc(env(safe-area-inset-right) + 84px)); } }
 @media (prefers-reduced-motion: reduce) { .loading-star { animation-duration: 5s; } }

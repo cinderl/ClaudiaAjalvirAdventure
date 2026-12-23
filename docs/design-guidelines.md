@@ -143,7 +143,7 @@ All shared widgets live in `src/ui/widgets.js`.
 
 - Touch controls live in a DOM layer above the canvas and appear only when a level scene is active (not on the menu or introduction).
 - Buttons are large, high-contrast and reachable with thumbs: 68 × 68 px by default, smaller only on short/portrait viewports.
-- Movement buttons use the left side; jump, crouch, shoot and dog occupy the right. Keep the dog button visually distinct with its icon and cooldown state.
+- A four-way analog stick uses the lower left: left/right move, up jumps and down toggles crouch. Shoot and dog occupy the right; keep the dog button visually distinct with its icon and cooldown state.
 - Touch targets must not overlap each other or rely on hover. The same actions must remain available from the keyboard.
 
 ## Motion and feedback

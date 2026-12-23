@@ -517,50 +517,64 @@ test('jump works when pressed while crouched', async ({ page }) => {
   }
 });
 
-test('touch crouch button is placed beside jump', async ({ page }) => {
+test('touch movement stick replaces directional buttons and keeps action buttons', async ({ page }) => {
   await openMenu(page, '/?touch=1');
   await startCountryside(page);
-  const jump = await page.locator('[data-input="jump"]').boundingBox();
-  const crouch = await page.locator('[data-input="crouch"]').boundingBox();
-  expect(jump).toBeTruthy();
-  expect(crouch).toBeTruthy();
-  await expect(page.locator('[data-input="jump"]')).toHaveText('▲');
-  await expect(page.locator('[data-input="crouch"]')).toHaveText('▼');
-  const gap = Math.abs((jump.x + jump.width / 2) - (crouch.x + crouch.width / 2));
-  expect(gap).toBeLessThan(jump.width * 2);
+  const stick = page.locator('[data-input="stick"]');
+  const box = await stick.boundingBox();
+  expect(box).toBeTruthy();
+  expect(box.width).toBeGreaterThan(100);
+  await expect(stick).toHaveAttribute('aria-label', /move left or right, up to jump, down to crouch/);
+  for (const input of ['shoot', 'dog']) await expect(page.locator(`[data-input="${input}"]`)).toBeVisible();
+  for (const input of ['left', 'right', 'jump', 'crouch']) {
+    await expect(page.locator(`[data-input="${input}"]`)).toHaveCount(0);
+  }
 });
 
 test.describe('touch controls', () => {
   test.use({ hasTouch: true });
 
-  test('?touch=1 exposes all DOM controls and touch RIGHT moves the player', async ({ page }) => {
+  test('?touch=1 exposes the stick and action controls; stick RIGHT moves the player', async ({ page }) => {
     await openMenu(page, '/?touch=1');
     await startCountryside(page);
 
-    const controls = {};
-    for (const input of ['left', 'right', 'jump', 'crouch', 'shoot']) {
-      const control = page.locator(`[data-input="${input}"]`);
-      await expect(control).toBeVisible();
-      controls[input] = control;
-    }
-
-    const rightBox = await controls.right.boundingBox();
-    if (!rightBox) throw new Error('The RIGHT touch control has no bounding box.');
+    const stick = page.locator('[data-input="stick"]');
+    const stickBox = await stick.boundingBox();
+    if (!stickBox) throw new Error('The movement stick has no bounding box.');
+    for (const input of ['shoot', 'dog']) await expect(page.locator(`[data-input="${input}"]`)).toBeVisible();
 
     const { x: initialX } = await playerSnapshot(page);
     const cdp = await page.context().newCDPSession(page);
+    const centerX = stickBox.x + stickBox.width / 2;
+    const centerY = stickBox.y + stickBox.height / 2;
     const touchPoint = {
-      x: rightBox.x + rightBox.width / 2,
-      y: rightBox.y + rightBox.height / 2,
+      x: centerX,
+      y: centerY,
       id: 1,
     };
+    const rightPoint = { ...touchPoint, x: centerX + stickBox.width * 0.3 };
 
     try {
       await cdp.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
         touchPoints: [touchPoint],
       });
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [rightPoint],
+      });
       await waitForPlayerX(page, initialX + 20);
+      const shootBox = await page.locator('[data-input="shoot"]').boundingBox();
+      const shootPoint = {
+        x: shootBox.x + shootBox.width / 2,
+        y: shootBox.y + shootBox.height / 2,
+        id: 2,
+      };
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [rightPoint, shootPoint],
+      });
+      await page.waitForFunction(() => game.scene.getScene('CountrysideScene').playerProjectiles.countActive(true) > 0);
     } finally {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await cdp.detach();

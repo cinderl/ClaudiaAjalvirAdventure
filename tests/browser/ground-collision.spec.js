@@ -275,9 +275,14 @@ test('touch crouch and jump do not push Claudia below solid ground', async ({ br
     await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
     await trackPlayer(page, 'CountrysideScene');
     const cdp = await context.newCDPSession(page);
-    for (const input of ['crouch', 'jump', 'crouch']) {
-      const bounds = await page.locator(`[data-input="${input}"]`).boundingBox();
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2, id: 1 }] });
+    const stick = await page.locator('[data-input="stick"]').boundingBox();
+    const center = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
+    for (const direction of ['down', 'up', 'down']) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...center, id: 1 }] });
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ ...center, y: center.y + (direction === 'down' ? 1 : -1) * stick.width * 0.31, id: 1 }],
+      });
       await page.waitForTimeout(200);
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await page.waitForTimeout(850);
@@ -301,23 +306,79 @@ test('touch crouch toggles on each tap and jump clears it', async ({ browser }) 
     await continueIntro(page);
     await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
     const cdp = await context.newCDPSession(page);
-    const tap = async (input) => {
-      const bounds = await page.locator(`[data-input="${input}"]`).boundingBox();
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2, id: 1 }] });
+    const stick = await page.locator('[data-input="stick"]').boundingBox();
+    const center = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
+    const tapStick = async (direction) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...center, id: 1 }] });
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ ...center, y: center.y + (direction === 'down' ? 1 : -1) * stick.width * 0.31, id: 1 }],
+      });
       await page.waitForTimeout(200);
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
     const crouched = () => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched);
-    await tap('crouch');
+    await tapStick('down');
     await expect.poll(crouched).toBe(true);
     await page.waitForTimeout(300);
     expect(await crouched()).toBe(true);
-    await tap('crouch');
+    await tapStick('down');
     await expect.poll(crouched).toBe(false);
-    await tap('crouch');
+    await tapStick('down');
     await expect.poll(crouched).toBe(true);
-    await tap('jump');
+    await tapStick('up');
     await expect.poll(crouched).toBe(false);
+  } finally {
+    await context.close();
+  }
+});
+
+test('stick down crouches and then up launches a higher crouch jump', async ({ browser }) => {
+  test.setTimeout(45000);
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  try {
+    await page.goto('/?touch=1');
+    await page.waitForFunction(() => game.scene.isActive('MenuScene'));
+    await page.evaluate(() => game.scene.getScene('MenuScene').startLevel('countryside'));
+    await continueIntro(page);
+    await page.waitForFunction(() => game.scene.isActive('CountrysideScene') && game.scene.getScene('CountrysideScene').player.body.blocked.down);
+    await page.evaluate(() => {
+      const player = game.scene.getScene('CountrysideScene').player;
+      const setVelocityY = player.setVelocityY.bind(player);
+      player.jumpImpulses = [];
+      player.setVelocityY = (velocity) => {
+        if (velocity < -500) player.jumpImpulses.push(velocity);
+        return setVelocityY(velocity);
+      };
+    });
+
+    const cdp = await context.newCDPSession(page);
+    const stick = await page.locator('[data-input="stick"]').boundingBox();
+    const center = { x: stick.x + stick.width / 2, y: stick.y + stick.height / 2 };
+    const moveStick = async (direction) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...center, id: 1 }] });
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ ...center, y: center.y + (direction === 'down' ? 1 : -1) * stick.width * 0.31, id: 1 }],
+      });
+      await page.waitForTimeout(120);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+
+    await moveStick('up');
+    await page.waitForFunction(() => {
+      const player = game.scene.getScene('CountrysideScene').player;
+      return player.jumpImpulses.length >= 1 && (player.body.blocked.down || player.body.touching.down);
+    }, null, { timeout: 5000 });
+    await moveStick('down');
+    await expect.poll(() => page.evaluate(() => game.scene.getScene('CountrysideScene').player.crouched)).toBe(true);
+    await moveStick('up');
+    await page.waitForFunction(() => game.scene.getScene('CountrysideScene').player.jumpImpulses.length >= 2);
+    const impulses = await page.evaluate(() => game.scene.getScene('CountrysideScene').player.jumpImpulses);
+    expect(impulses[0]).toBe(-620);
+    expect(impulses[1]).toBe(-760);
+    await cdp.detach();
   } finally {
     await context.close();
   }

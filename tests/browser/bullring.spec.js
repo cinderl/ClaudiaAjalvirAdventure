@@ -260,8 +260,10 @@ for (const touch of [false, true]) {
     });
     await page.waitForFunction(() => game.scene.getScene('BullringScene').player.body.blocked.down);
     if (touch) {
-      const box = await page.locator('[data-input="jump"]').boundingBox();
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      const box = await page.locator('[data-input="stick"]').boundingBox();
+      const centerX = box.x + box.width / 2;
+      const centerY = box.y + box.height / 2;
+      await page.mouse.move(centerX, centerY - box.height * 0.31);
       await page.keyboard.down('ArrowRight');
       await page.mouse.down();
     } else {
